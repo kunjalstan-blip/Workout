@@ -280,6 +280,7 @@ body.fzon .tabs{display:none}
 .howto{margin-top:10px}.howto summary{font-weight:700;min-height:40px;display:flex;align-items:center;cursor:pointer;color:var(--or)}.howto ol{padding-left:20px;margin:6px 0}.howto li{margin:5px 0;font-size:14px}.howto p{font-size:14px;margin:8px 0}.howto code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:13px}
 .sg textarea{width:100%;margin-top:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;font-family:inherit;font-size:16px}
 .hlbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:10px;background:var(--panel);border-radius:18px;padding:12px;text-align:left}.hlbar b{display:block;font-size:17px}.hlbar small{font-size:12px}.hlbar>b{grid-column:1/-1;text-align:center;color:var(--or)}
+.steps{padding-left:20px;margin:6px 0 10px}.steps li{margin:6px 0;font-size:14px}
 /* Tabs, toast, confetti */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .tabs div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px;margin:0 auto}
@@ -440,7 +441,9 @@ function setMeal(mk,o,done){const k=today(),d=day(k);d.m=d.m||{};d.p=d.p.filter(
  if(done){const op=MEALS.find(m=>m.k===mk).o[o];if(op&&(op.g>0||op.k>0))d.p.push({n:op.n,g:op.g,k:op.k||0,c:op.c||0,f:op.f||0,t:Date.now(),m:mk})}}
 
 function status(t,ok){const s=$('#sync');s.textContent=t;s.classList.toggle('ok',!!ok)}
-function save(){S.updated=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(dbRef){clearTimeout(wT);wT=setTimeout(push,1200)}}
+function localPut(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function save(){S.updated=Date.now();localPut();if(dbRef){clearTimeout(wT);wT=setTimeout(push,1200)}if(typeof ghOn==='function'&&ghOn()){clearTimeout(ghT);ghT=setTimeout(()=>ghSync(),4000)}}
+let ghT=0;
 function push(){const body=JSON.parse(JSON.stringify(S));chain=chain.then(()=>dbRef.set(body)).then(()=>status('Synced',1),()=>status('On this phone'))}
 
 let tT=0;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2400)}
@@ -802,7 +805,41 @@ function tab(t){if(!document.getElementById('t-'+t))t='home';TAB=t;$$('.pane').f
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));scrollTo(0,0);try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}}
 function jump(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 /* ---------- Settings, Apple Health, data transfer ---------- */
-const IS_APP=/github\.io$/.test(location.hostname);
+const IS_APP=/github\.io$/.test(location.hostname)||location.protocol==='file:';
+/* ---------- GitHub sync: a private repo holds one JSON file ---------- */
+let GH={repo:'kunjalstan-blip/shred-data',token:'',path:'shred.json',sha:'',at:0,busy:false,err:'',again:false};
+try{Object.assign(GH,JSON.parse(localStorage.getItem('shred-gh')||'{}'))}catch(e){}
+const ghOn=()=>IS_APP&&!!GH.token&&!!GH.repo;
+function ghKeep(){try{localStorage.setItem('shred-gh',JSON.stringify({repo:GH.repo,token:GH.token,path:GH.path,sha:GH.sha,at:GH.at}))}catch(e){}}
+const b64e=s=>btoa(unescape(encodeURIComponent(s))),b64d=s=>decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))));
+function ghReq(path,opt){opt=opt||{};return fetch('https://api.github.com'+path,{method:opt.method||'GET',body:opt.body,cache:'no-store',headers:Object.assign({accept:'application/vnd.github+json',authorization:'Bearer '+GH.token,'x-github-api-version':'2022-11-28'},opt.headers||{})})}
+async function ghPull(){const u=`/repos/${GH.repo}/contents/${GH.path}`,r=await ghReq(u);
+ if(r.status===404){GH.sha='';return null}if(r.status===401)throw'auth';if(r.status===403)throw'forbidden';if(!r.ok)throw'net';
+ const j=await r.json();GH.sha=j.sha;let txt=j.content?b64d(j.content):'';if(!txt){const r2=await ghReq(u,{headers:{accept:'application/vnd.github.raw+json'}});txt=await r2.text()}
+ const st=JSON.parse(txt);return st&&st.v===1?st:null}
+async function ghPush(){const body={message:'Shred sync '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64e(JSON.stringify(S))};if(GH.sha)body.sha=GH.sha;
+ const r=await ghReq(`/repos/${GH.repo}/contents/${GH.path}`,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ if(r.status===409||r.status===422)return'conflict';if(r.status===401)throw'auth';if(r.status===403||r.status===404)throw'forbidden';if(!r.ok)throw'net';
+ const j=await r.json();GH.sha=j.content&&j.content.sha||GH.sha;GH.at=Date.now();ghKeep();return'ok'}
+async function ghSync(tries){if(!ghOn())return;if(GH.busy){GH.again=true;return}GH.busy=true;GH.err='';status('Syncing…');tries=tries||0;
+ try{const remote=await ghPull(),last=GH.at||0;let changed=false,needPush=false;
+  if(!remote)needPush=true;
+  else{const rc=(remote.updated||0)>last,lc=(S.updated||0)>last;
+   if(rc&&lc){S=Object.assign(blank(),mergeState(S,Object.assign(blank(),remote)));S.updated=Date.now();changed=true;needPush=true}
+   else if(rc){S=Object.assign(blank(),remote);changed=true;GH.at=Date.now();ghKeep()}
+   else if(lc)needPush=true}
+  if(changed){localPut();renderAll()}
+  if(needPush){const res=await ghPush();if(res==='conflict'){GH.busy=false;if(tries<2)return ghSync(tries+1);throw'net'}}
+  status('Synced',1)}
+ catch(e){GH.err=e==='auth'?'GitHub rejected the token. Check or replace it in Settings.':e==='forbidden'?'The token can’t write to that repo. Give it Contents: Read and write on that repo.':'Couldn’t reach GitHub. Your data is saved on this phone and will sync later.';status(e==='net'?'Offline · on this phone':'Sync problem')}
+ finally{GH.busy=false;if(GH.again){GH.again=false;setTimeout(()=>ghSync(),500)}if(TAB==='settings')renderSettings()}}
+async function ghConnect(repo,token){GH.repo=repo.replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,'');GH.token=token;GH.err='';
+ let r;try{r=await ghReq('/repos/'+GH.repo)}catch(e){GH.err='Couldn’t reach GitHub. Check your connection.';GH.token='';renderSettings();return}
+ if(r.status===401){GH.err='That token was rejected. Copy it again from GitHub.';GH.token='';renderSettings();return}
+ if(r.status===404){GH.err='Repo not found. Create a private repo called '+GH.repo.split('/')[1]+' and give the token access to it.';GH.token='';renderSettings();return}
+ const j=await r.json().catch(()=>({}));if(j.private===false){GH.err='That repo is public, so anyone could read your health data. Make it private first.';GH.token='';renderSettings();return}
+ GH.at=0;GH.sha='';ghKeep();toast('Connected to GitHub');await ghSync()}
+const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 let HP=false,PASTE=null,RESETARM=0;
 const fld=(k,l,type,extra)=>{const v=CFG()[k];return `<label class="sf"><span>${l}</span><input data-cfg="${k}" type="${type}" value="${esc(v)}" ${extra||''}></label>`};
 function renderSettings(){const c=CFG(),off=S.remOff||{},hl=(S.days[today()]||{}).hl;
@@ -835,6 +872,19 @@ function renderSettings(){const c=CFG(),off=S.remOff||{},hl=(S.days[today()]||{}
    <li>Optional: index 6 → <b>If</b> greater than 0 → Log Health Sample: Waist Circumference (cm).</li></ol>
   <p class="cue">Then tap <b>Get steps and weight</b> any time, come back here and tap <b>Paste health data</b>. Steps tick your step habit and weight goes into Progress. Tap <b>Send food to Health</b> once each night, after your last meal; tapping it twice logs the food twice.</p></details></div>
  ${!SAMPLE?`<div class="card sg"><h3>Meal estimates</h3>${KEY?`<p class="cue" style="margin:0 0 8px">Using your ${isOAI()?'OpenAI':'Anthropic'} API key, stored only on this phone.</p>${isOAI()?`<label class="sf" style="border-top:0"><span>OpenAI model</span><input id="oaim" type="text" value="${esc(OAM)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>`:''}<button class="btn ghost wide" data-act="key-del">Remove key</button>`:`<p class="cue" style="margin:0 0 8px">Paste an OpenAI or Anthropic API key to have meals worked out here.</p><div class="custom"><input id="akey" type="password" autocomplete="off" placeholder="sk-…" aria-label="API key"><button class="btn" data-act="key-save">Save</button></div>`}</div>`:''}
+ <div class="card sg" id="synccard"><h3>Sync across devices</h3>
+  ${!IS_APP?`<p class="cue" style="margin:0">Here in Claude, your data already syncs through your Claude account. Cross-device sync for the iPhone app is set up in that app’s Settings.</p>`:
+  ghOn()?`<p class="cue" style="margin:0 0 8px">Connected to <b>${esc(GH.repo)}</b> (private). Last synced ${ago(GH.at)}. Every change is saved there a few seconds later, and other devices pick it up when opened.</p>
+   ${GH.err?`<p class="aierr" style="margin:0 0 8px">${esc(GH.err)}</p>`:''}
+   <div class="airow"><button class="btn" data-act="gh-sync" ${GH.busy?'disabled':''}>${GH.busy?'Syncing…':'Sync now'}</button><button class="btn ghost" data-act="gh-off">Disconnect</button></div>`:
+  `<p class="cue" style="margin:0 0 8px">Keep your data in a private GitHub repo so every phone, tablet or laptop that opens the app shows the same thing.</p>
+   <ol class="steps"><li>On GitHub, create a new <b>private</b> repository called <b>shred-data</b> (no files needed).</li>
+   <li>Go to GitHub Settings → Developer settings → <b>Fine-grained tokens</b> → Generate new token. Name it “Shred”. Under Repository access choose <b>Only select repositories</b> → shred-data. Under Permissions → Repository, set <b>Contents</b> to <b>Read and write</b>. Generate it and copy it.</li>
+   <li>Paste it below and tap Connect. Do the same once on each device.</li></ol>
+   ${GH.err?`<p class="aierr" style="margin:0 0 8px">${esc(GH.err)}</p>`:''}
+   <label class="sf" style="border-top:0"><span>Repo</span><input id="ghrepo" type="text" value="${esc(GH.repo)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+   <div class="custom"><input id="ghtok" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub token"><button class="btn" data-act="gh-connect">Connect</button></div>
+   <p class="mute" style="font-size:12px;margin:6px 0 0">The token stays on this device and can only touch that one repo. Your data sits in your private repo as a plain file, readable by you and GitHub.</p>`}</div>
  <div class="card sg"><h3>Move your data</h3><p class="cue" style="margin:0 0 8px">To bring what you logged in the Claude version into this app: in the Claude version, tap <b>Copy all my data</b>. Then here, tap <b>Paste my data</b>. Both sets are merged, nothing is overwritten.</p>
   <div class="airow"><button class="btn ghost" data-act="data-copy">Copy all my data</button><button class="btn" data-act="data-paste">Paste my data</button></div>
   ${PASTE==='data'?`<textarea id="dpaste" rows="3" placeholder="Long-press and Paste"></textarea><button class="btn wide" style="margin-top:8px" data-act="data-paste-manual">Import</button>`:''}
@@ -878,6 +928,9 @@ document.addEventListener('click',e=>{
   case 'data-copy':{const t='SHREDDATA '+JSON.stringify(S);navigator.clipboard.writeText(t).then(()=>toast('All your data is copied. Now paste it in the other app'),()=>{PASTE='data';renderAll();setTimeout(()=>{const a=$('#dpaste');if(a){a.value=t;a.select()}},50);toast('Select all and copy the text below')});break}
   case 'data-paste':if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(t=>{if(!importData(t)){PASTE='data';renderAll()}},()=>{PASTE='data';renderAll()})}else{PASTE='data';renderAll()}break;
   case 'data-paste-manual':importData(($('#dpaste')||{}).value||'');break;
+  case 'gh-connect':{const repo=($('#ghrepo').value||'').trim(),tok=($('#ghtok').value||'').trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo.replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''))){toast('Repo should look like name/shred-data');break}if(!/^(github_pat_|ghp_)/.test(tok)){toast('That doesn’t look like a GitHub token');break}el.disabled=true;el.textContent='Connecting…';ghConnect(repo,tok);break}
+  case 'gh-sync':ghSync();renderSettings();break;
+  case 'gh-off':GH.token='';GH.sha='';GH.at=0;GH.err='';ghKeep();status('On this phone');renderAll();toast('Disconnected. Your data stays on this device');break;
   case 'data-reset':if(!RESETARM){RESETARM=1;renderAll();setTimeout(()=>{RESETARM=0;renderAll()},3000);break}RESETARM=0;S=blank();save();renderAll();toast('Everything on this device was erased');break;
   case 'key-save':{const v=($('#akey').value||'').trim();if(!/^sk-/.test(v)){toast('That doesn’t look like an API key');break}KEY=v;try{localStorage.setItem('shred-key',v)}catch(e){}SIMG=true;renderAll();toast('Key saved on this phone ('+(v.startsWith('sk-ant-')?'Anthropic':'OpenAI')+')');break}
   case 'key-del':KEY='';try{localStorage.removeItem('shred-key')}catch(e){}if(!SAMPLE)SIMG=false;renderAll();break;
@@ -954,9 +1007,10 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#pf').
 let sx=null;$('#focus').addEventListener('touchstart',e=>{sx=e.target.closest('.hero')?e.touches[0].clientX:null},{passive:true});
 $('#focus').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){const b=document.querySelector(`#focus [data-act=fz-go][data-d="${dx<0?1:-1}"]`);if(b)b.click()}});
 document.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open)$('#bk').value=JSON.stringify(S)},true);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAll()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();if(ghOn())ghSync()}else if(ghOn()&&(S.updated||0)>(GH.at||0)){clearTimeout(ghT);ghSync()}});
 
-if(IS_APP&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(IS_APP&&location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(ghOn())setTimeout(()=>ghSync(),300);
 renderAll();tab(location.hash.slice(1)||'home');setTimeout(()=>document.body.classList.remove('intro'),1600);
 (async()=>{try{if(!window.claude||typeof claude.use!=='function')return;const s=await claude.use('sample');if(!s)return;SAMPLE=s;const l=await s.limits().catch(()=>null);SIMG=!!(l&&l.images)}catch(e){}finally{AICHK=true;if(!SAMPLE&&KEY)SIMG=true;renderAll()}})();
 function sig(){return dueRems().map(r=>r.id).join(',')}
