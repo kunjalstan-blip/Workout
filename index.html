@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-title" content="Shred">
 <meta name="theme-color" content="#ff5b1f">
 <title>Shred to 4 Jan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -236,7 +239,7 @@ body.fzon{background:#0f1012}body.fzon>header.top,body.fzon main,body.fzon .tabs
 .pane[hidden]{display:none}.pane.enter{animation:rise .32s cubic-bezier(.2,.8,.2,1)}
 .pane>section:first-child .sec{border-top:0;margin-top:6px;padding-top:0}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-.tabs div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px;margin:0 auto}
+.tabs div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px;margin:0 auto}
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--mute);min-height:52px;justify-content:center}
 .tabs svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
 .tabs button.on{color:var(--or)}.tabs button.on svg{transform:translateY(-2px) scale(1.1)}
@@ -269,6 +272,14 @@ body.fzon .tabs{display:none}
 .slot{border:1.5px solid var(--line);border-radius:999px;padding:0 12px;min-height:38px;font-size:13px;font-weight:700;background:var(--bg);color:var(--mute)}
 .slot.on{border-color:var(--or);background:var(--soft);color:var(--ink)}
 .tbi{position:relative;display:block;line-height:0}.tbi i{position:absolute;top:-4px;right:-10px;min-width:18px;height:18px;border-radius:9px;background:var(--or);color:#16171a;font:800 11px/18px Archivo,sans-serif;font-style:normal;text-align:center;padding:0 4px}
+/* Settings */
+.sg{display:grid;gap:2px}.sg h3{margin-bottom:6px}
+.sf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.sg h3+.sf{border-top:0}
+.sf>span{font-weight:600}.sf input{width:52%;max-width:220px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;text-align:right}
+.days{display:flex;gap:4px}.dayb{width:36px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:800;font-size:13px;color:var(--mute)}.dayb.on{background:var(--or);border-color:var(--or);color:#16171a}
+.howto{margin-top:10px}.howto summary{font-weight:700;min-height:40px;display:flex;align-items:center;cursor:pointer;color:var(--or)}.howto ol{padding-left:20px;margin:6px 0}.howto li{margin:5px 0;font-size:14px}.howto p{font-size:14px;margin:8px 0}.howto code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:13px}
+.sg textarea{width:100%;margin-top:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;font-family:inherit;font-size:16px}
+.hlbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:10px;background:var(--panel);border-radius:18px;padding:12px;text-align:left}.hlbar b{display:block;font-size:17px}.hlbar small{font-size:12px}.hlbar>b{grid-column:1/-1;text-align:center;color:var(--or)}
 /* Tabs, toast, confetti */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .tabs div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px;margin:0 auto}
@@ -287,12 +298,14 @@ body.fzon .tabs{display:none}
   <div class="pane" id="t-food" hidden><section id="v-fuel"></section><section id="v-meals"></section></div>
   <div class="pane" id="t-train" hidden><section id="v-train"></section></div>
   <div class="pane" id="t-progress" hidden><section id="v-progress"></section></div>
+  <div class="pane" id="t-settings" hidden><section id="v-settings"></section></div>
 </main>
 <nav class="tabs" aria-label="Sections"><div>
   <button data-tab="home"><span class="tbi"><svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg><i id="badge" hidden></i></span>Home</button>
   <button data-tab="food"><svg viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7.5c0-1.4 1-2.5 2.2-2.5M13 7.5c0-1.4 1-2.5 2.2-2.5"/></svg>Food</button>
   <button data-tab="train"><svg viewBox="0 0 24 24"><path d="M2.5 10v4M6 6.5v11M18 6.5v11M21.5 10v4M6 12h12"/></svg>Workout</button>
   <button data-tab="progress"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 15l4-4 3 3 5-6"/></svg>Progress</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </div></nav>
 
 <div id="focus" class="focus" hidden role="dialog" aria-label="Workout mode"></div>
@@ -316,7 +329,10 @@ const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parseKey=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
 const today=()=>key(new Date());
 const fmt=(d,o)=>d.toLocaleDateString('en-AU',o);
-const TRIP=new Date(2027,0,4),START=new Date(2026,11,7),WEEK2=new Date(2026,11,14),PROTEIN=130,TARGET=90,LS='shred-jan4-v1';
+let TRIP=new Date(2027,0,4),PROTEIN=130,TARGET=90;const START=new Date(2026,11,7),WEEK2=new Date(2026,11,14),LS='shred-jan4-v1';
+const DEF={name:'Kunjal',goalDate:'2027-01-04',goalLabel:'Goal',kcal:1950,protein:130,carbs:180,fat:65,waistTarget:90,gymDays:[1,2,3,4,5],gymTime:'17:15',rest:75,cardio:15,pf1:'12:45',pf2:'21:00',eve:'21:00',steps:8000};
+const CFG=()=>Object.assign({},DEF,S.cfg||{});
+const hm=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return(a||0)+(b||0)/60},fmtT=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return((a%12)||12)+':'+pad(b||0)+(a<12?' am':' pm')};
 const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 
 const HABITS=[
@@ -325,7 +341,7 @@ const HABITS=[
  {k:'carb',t:'Roti or rice at dinner',s:'Never both. Fill up on dal, sabzi, protein'},
  {k:'alc',t:'No alcohol',s:'Until 4 Jan'},
  {k:'crea',t:'Creatine 3–5 g',s:'Every day, weekends too. In water or your shake'},
- {k:'steps',t:'8,000+ steps',s:'10-minute walks after meals count'},
+ {k:'steps',t:'Daily step goal',s:'10-minute walks after meals count'},
  {k:'sleep',t:'7+ hours, on your side',s:'Dinner finished 2–3 h before bed'}];
 const FOODS=[{n:'Egg',g:6,k:72,c:0,f:5},{n:'Chicken 150 g',g:35,k:250,c:0,f:6},{n:'Fish 150 g',g:33,k:190,c:0,f:3},{n:'Greek yoghurt cup',g:20,k:150,c:8,f:4},{n:'Paneer 100 g',g:18,k:290,c:4,f:22},{n:'Whey isolate scoop',g:25,k:110,c:2,f:1},{n:'Dal bowl',g:9,k:180,c:27,f:3},{n:'Milk 250 ml',g:8,k:160,c:12,f:8}];
 /* ---------- Exercise demo timing ---------- */
@@ -387,7 +403,7 @@ const W={
  legs:{name:'Legs',day:'Day 3',sub:'Quads, hamstrings, core',ss:[['lp','lc'],['su','pl']]},
  upper:{name:'Upper',day:'Day 4',sub:'Chest, back, arms, abs',ss:[['idp','dbr'],['hc','cc']]},
  lower:{name:'Lower',day:'Day 5',sub:'Glutes, quads, core',ss:[['gs','le'],['ht','db']]}};
-const CARDIO_MIN=15,CARDIO={gym:{n:'Incline treadmill walk',img:'Walking_Treadmill',cue:'Incline 6–10%, about 5–6 km/h. Breathing hard, but you can still talk in short sentences.'},home:{n:'Brisk walk outside',img:'Trail_Running_Walking',cue:'Fast enough that talking takes effort. Hills or stairs make it harder.'}};
+let CARDIO_MIN=15;const CARDIO={gym:{n:'Incline treadmill walk',img:'Walking_Treadmill',cue:'Incline 6–10%, about 5–6 km/h. Breathing hard, but you can still talk in short sentences.'},home:{n:'Brisk walk outside',img:'Trail_Running_Walking',cue:'Fast enough that talking takes effort. Hills or stairs make it harder.'}};
 const ORDER=['push','pull','legs','upper','lower'],LEG={A:'Workout A',B:'Workout B'},SETS=4,GYMSTART=new Date(2026,11,9);
 const wName=w=>W[w]?W[w].name:(LEG[w]||'Workout');
 function plan(w,mode){const out=[];W[w].ss.forEach((pair,si)=>pair.forEach((k,j)=>{const id=mode==='home'?HOME[k]:k;out.push(Object.assign({k:id,ss:si+1,first:j===0},LIB[id]))}));return out}
@@ -414,7 +430,7 @@ const ticks=k=>{const d=S.days[k];return d?HABITS.filter(h=>d.h&&d.h[h.k]).lengt
 const TOT=HABITS.length+2;
 const nextW=()=>{const l=S.sessions[S.sessions.length-1],i=l?ORDER.indexOf(l.w):-1;return ORDER[(i+1)%ORDER.length]};
 const week1=()=>parseKey(today())<WEEK2;
-const isGym=k=>(parseKey(k)>=GYMSTART&&[1,2,3,4,5].includes(parseKey(k).getDay()))||S.sessions.some(s=>s.d===k)||(!!S.live&&k===today());
+const isGym=k=>(parseKey(k)>=GYMSTART&&CFG().gymDays.includes(parseKey(k).getDay()))||S.sessions.some(s=>s.d===k)||(!!S.live&&k===today());
 const mealsFor=k=>MEALS.filter(m=>!m.gym||isGym(k));
 const mst=(k,mk)=>(S.days[k]&&S.days[k].m&&S.days[k].m[mk])||{o:0,done:false};
 const nowH=()=>{const n=new Date();return n.getHours()+n.getMinutes()/60};
@@ -437,12 +453,12 @@ function animRings(){requestAnimationFrame(()=>requestAnimationFrame(()=>$$('.rv
 /* ---------- Today ---------- */
 /* In-app reminders */
 const REMT=[['meals','Meals and snacks'],['gym','Gym'],['pf','Pelvic floor'],['eve','Evening belly check'],['weigh','Monday weigh-in']];
-function remindersFor(k){const d=S.days[k]||{},dt=parseKey(k),out=[];
+function remindersFor(k){const d=S.days[k]||{},dt=parseKey(k),out=[],c=CFG();
  mealsFor(k).forEach(m=>out.push({id:'m-'+m.k,type:'meals',h:m.h,t:m.t+' '+m.ap,title:(m.k[0]==='s'?'Snack time: ':'')+m.title,sub:(m.o[mst(k,m.k).o]||m.o[0]).n,done:mst(k,m.k).done,go:'Done',act:['meal',m.k]}));
- if(isGym(k))out.push({id:'gym',type:'gym',h:17.25,t:'5:15 pm',title:'Gym: '+W[S.live?S.live.w:nextW()].name+' day',sub:'Weights, then 15 min cardio',done:S.sessions.some(s=>s.d===k),go:'Start',act:['gym']});
- out.push({id:'pf1',type:'pf',h:12.75,t:'12:45 pm',title:'Pelvic floor session',sub:'3 minutes, guided',done:(d.pf||0)>=1,go:'Start',act:['pf']});
- out.push({id:'pf2',type:'pf',h:21,t:'9:00 pm',title:'Second pelvic floor session',sub:'3 minutes, guided',done:(d.pf||0)>=2,go:'Start',act:['pf']});
- out.push({id:'eve',type:'eve',h:21,t:'9:00 pm',title:'Rate your belly tonight',sub:'Plus evening waist if you can',done:!!d.bl,go:'Rate',act:['eve']});
+ if(isGym(k))out.push({id:'gym',type:'gym',h:hm(c.gymTime),t:fmtT(c.gymTime),title:'Gym: '+W[S.live?S.live.w:nextW()].name+' day',sub:'Weights, then '+CARDIO_MIN+' min cardio',done:S.sessions.some(s=>s.d===k),go:'Start',act:['gym']});
+ out.push({id:'pf1',type:'pf',h:hm(c.pf1),t:fmtT(c.pf1),title:'Pelvic floor session',sub:'3 minutes, guided',done:(d.pf||0)>=1,go:'Start',act:['pf']});
+ out.push({id:'pf2',type:'pf',h:hm(c.pf2),t:fmtT(c.pf2),title:'Second pelvic floor session',sub:'3 minutes, guided',done:(d.pf||0)>=2,go:'Start',act:['pf']});
+ out.push({id:'eve',type:'eve',h:hm(c.eve),t:fmtT(c.eve),title:'Rate your belly tonight',sub:'Plus evening waist if you can',done:!!d.bl,go:'Rate',act:['eve']});
  if(dt.getDay()===1)out.push({id:'weigh',type:'weigh',h:7,t:'7:00 am',title:'Monday check-in',sub:'Morning waist before breakfast',done:S.body.some(x=>x.d===k&&x.waist!==''&&x.waist!=null),go:'Log',act:['weigh']});
  return out.sort((a,b)=>a.h-b.h)}
 function dueRems(){const k=today(),h=nowH(),off=S.remOff||{},rd=(S.days[k]||{}).rd||{};return remindersFor(k).filter(r=>!r.done&&r.h<=h&&!off[r.type]&&!rd[r.id])}
@@ -455,22 +471,22 @@ function remCard(){const k=today(),off=S.remOff||{},h=nowH(),list=remindersFor(k
  <p class="mute" style="font-size:12px;margin:8px 0 0">An iPhone web app can’t alert you while it’s closed, so open it a few times a day.</p></div>`}
 function renderToday(){
  const k=today(),mid=parseKey(k),d=S.days[k]||{h:{},p:[]},p=prot(k),t=ticks(k);
- const left=Math.round((TRIP-mid)/864e5),n=Math.min(28,Math.max(1,Math.floor((mid-START)/864e5)+1));
+ const left=Math.round((TRIP-mid)/864e5),TD=Math.max(1,Math.round((TRIP-START)/864e5)),n=Math.min(TD,Math.max(1,Math.floor((mid-START)/864e5)+1));
  const hr=new Date().getHours(),greet=hr<12?'Morning':hr<17?'Afternoon':'Evening';
- const done=S.sessions.find(s=>s.d===k),nw=nextW(),gym=[1,2,3,4,5].includes(mid.getDay()),pre=mid<GYMSTART;
+ const done=S.sessions.find(s=>s.d===k),nw=nextW(),gym=CFG().gymDays.includes(mid.getDay()),pre=mid<GYMSTART;
  let wk;
  if(S.live)wk=`<div class="wk"><div><small>In progress</small><h3>${W[S.live.w].day}: ${W[S.live.w].name}</h3><p>Pick up where you left off</p></div><button class="btn" data-act="go-train">Resume</button></div>`;
  else if(done)wk=`<div class="wk"><div><small>Trained today</small><h3>${wName(done.w)} done</h3><p>Protein shake, then walk tonight</p></div><span class="tick" style="background:var(--or);border-color:var(--or);color:#16171a">${CHECK}</span></div>`;
  else wk=`<div class="wk"><div><small>${pre?'Gym starts tomorrow':gym?'Gym day':'Rest day'}</small><h3>${W[nw].day}: ${W[nw].name}</h3><p>${gym||pre?W[nw].sub+' · 35 min + 15 min cardio':'Weekend cardio: a 40-minute brisk walk. Back in the gym Monday.'}</p></div><button class="btn" data-act="start" data-w="${nw}">Start</button></div>`;
  let streak=0;{const c=new Date(mid);if(ticks(k)<TOT-1)c.setDate(c.getDate()-1);while(ticks(key(c))>=TOT-1){streak++;c.setDate(c.getDate()-1)}}
  $('#v-today').innerHTML=`
- <h1>${greet}, Kunjal</h1>
+ <h1>${greet}, ${esc(CFG().name)}</h1>
  ${remBanner()}
  <div class="pass">
   <div class="pass-main">
-   <div class="route"><div><small>From</small><b>Today</b></div><span class="fly"><svg viewBox="0 0 24 24"><path d="M21 12c0-.8-.7-1.5-1.5-1.5H15L10 3H8l2.5 7.5H6L4.2 8H2.5l1.2 4-1.2 4h1.7L6 13.5h4.5L8 21h2l5-7.5h4.5c.8 0 1.5-.7 1.5-1.5z"/></svg></span><div><small>To</small><b>Goal</b></div></div>
-   <div class="pass-row"><div><small>Departs</small><span>${fmt(TRIP,{weekday:'short',day:'numeric',month:'short'})}</span></div><div><small>Plan day</small><span>${n} of 28</span></div></div>
-   <div class="bar"><i style="width:${n/28*100}%"></i></div>
+   <div class="route"><div><small>From</small><b>Today</b></div><span class="fly"><svg viewBox="0 0 24 24"><path d="M21 12c0-.8-.7-1.5-1.5-1.5H15L10 3H8l2.5 7.5H6L4.2 8H2.5l1.2 4-1.2 4h1.7L6 13.5h4.5L8 21h2l5-7.5h4.5c.8 0 1.5-.7 1.5-1.5z"/></svg></span><div><small>To</small><b>${esc(CFG().goalLabel)}</b></div></div>
+   <div class="pass-row"><div><small>Departs</small><span>${fmt(TRIP,{weekday:'short',day:'numeric',month:'short'})}</span></div><div><small>Plan day</small><span>${n} of ${TD}</span></div></div>
+   <div class="bar"><i style="width:${n/TD*100}%"></i></div>
   </div>
   <div class="stub">${left>0?`<b class="big">${left}</b><small>${left===1?'day':'days'} to go</small>`:`<b class="big" style="font-size:30px">Goal</b><small>day</small>`}</div>
  </div>
@@ -481,6 +497,7 @@ function renderToday(){
   <button class="kpi" data-act="scroll-habits">${ring('score',t/TOT,58,7,'var(--or)',`<b>${t}/${TOT}</b>`)}<span><small>Habits</small><b>${t===TOT?'Perfect':t+' done'}</b><em>${streak}-day streak</em></span></button>
   <button class="kpi" data-act="tab" data-t="progress"><span class="kw">${lw?esc(lw.waist):'–'}</span><span><small>Morning waist</small><b>${lw?esc(lw.waist)+' cm':'Log it'}</b><em>${dw==null?'Target under '+TARGET+' cm':(dw<=0?'−':'+')+Math.abs(dw).toFixed(1)+' cm since start'}</em></span></button>
   </div>
+  ${(()=>{const hl=(S.days[k]||{}).hl;if(!hl&&!HP)return'';return `<button class="hlbar" data-act="${HP?'health-paste':'tab'}" data-t="settings">${HP?'<b>Tap to paste your Apple Health data</b>':`<span><small>Steps</small><b>${(hl.steps||0).toLocaleString()}</b></span><span><small>Active</small><b>${hl.active||0} kcal</b></span><span><small>Weight</small><b>${hl.weight?hl.weight+' kg':'–'}</b></span>`}</button>`})()}
   <div class="logbar"><button class="btn" data-act="ai-type">${PEN} Describe a meal</button>${SIMG?`<button class="btn ghost" data-act="ai-snap">${CAM} Snap a photo</button>`:`<button class="btn ghost" data-act="tab" data-t="food">Quick add</button>`}</div>`})()}
  <div class="card">${wk}</div>
  ${(()=>{const nm=nextMeal();if(!nm)return `<div class="card"><div class="wk"><div><small>Meals</small><h3>All meals ticked today</h3><p>Kitchen’s closed. Nice work.</p></div></div></div>`;
@@ -506,7 +523,7 @@ function renderHabits(){
  <h2>This week</h2>
  <div class="week">${wkStrip}</div>
  <div class="legend"><span><i></i>Habits ticked</span><span><i class="s"></i>Gym session</span></div>
- ${remCard()}`;
+`;
  animRings();
 }
 
@@ -745,7 +762,7 @@ function renderProgress(){
  <div class="log">${S.sessions.length?[...S.sessions].reverse().map(s=>{const n=Object.values(s.sets||{}).reduce((a,x)=>a+x.filter(y=>y.done).length,0);return `<div class="li" style="padding:12px 14px"><span>${fmt(parseKey(s.d),{weekday:'short',day:'numeric',month:'short'})}</span><b>${wName(s.w)} · ${n} sets</b></div>`}).join(''):'<p class="empty">Your finished workouts show up here.</p>'}</div></details>
  <h2>GP checklist</h2>
  <div class="habits">${GP.map((g,i)=>`<button class="hb ${S.gp[i]?'on':''} ${popId==='gp'+i?'pop':''}" data-act="gp" data-i="${i}"><span class="ck">${CHECK}</span><span><b>${g}</b></span></button>`).join('')}</div>
- <details><summary>Backup and restore</summary><p class="mute">Copy this text somewhere safe, or paste a backup in and tap Restore.</p><textarea id="bk" aria-label="Backup data"></textarea><div class="brow"><button class="btn ghost" data-act="bk-copy">Copy backup</button><button class="btn ghost" data-act="bk-restore">Restore</button></div></details>`;
+`;
  drawChart();
 }
 let ro=null;
@@ -773,12 +790,66 @@ function stepFx(){cx.clearRect(0,0,innerWidth,innerHeight);parts.forEach(p=>{p.v
  parts=parts.filter(p=>p.l<120&&p.y<innerHeight+40);if(parts.length)requestAnimationFrame(stepFx);else{fxOn=false;cx.clearRect(0,0,innerWidth,innerHeight)}}
 
 /* ---------- Navigation & events ---------- */
-const R=[renderToday,renderMeals,renderHabits,renderTrain,renderFuel,renderProgress];
+const R=[renderToday,renderMeals,renderHabits,renderTrain,renderFuel,renderProgress,renderSettings];
 let TAB='home';
 function tab(t){if(!document.getElementById('t-'+t))t='home';TAB=t;$$('.pane').forEach(p=>{const on=p.id==='t-'+t;p.hidden=!on;p.classList.remove('enter');if(on){void p.offsetWidth;p.classList.add('enter')}});
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));scrollTo(0,0);try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}}
 function jump(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
-function renderAll(){const keep=['bw','bev','bkg','cg','aitxt'].map(i=>{const e=document.getElementById(i);return e?e.value:''});R.forEach(f=>f());{const bd=$('#badge'),n=dueRems().length;if(bd){bd.hidden=!n;bd.textContent=n}}if(F.open&&document.activeElement?.id!=='fzkg')renderFocus();['bw','bev','bkg','cg','aitxt'].forEach((i,j)=>{const e=document.getElementById(i);if(e&&keep[j])e.value=keep[j]});popId=null}
+/* ---------- Settings, Apple Health, data transfer ---------- */
+const IS_APP=/github\.io$/.test(location.hostname);
+let HP=false,PASTE=null,RESETARM=0;
+const fld=(k,l,type,extra)=>{const v=CFG()[k];return `<label class="sf"><span>${l}</span><input data-cfg="${k}" type="${type}" value="${esc(v)}" ${extra||''}></label>`};
+function renderSettings(){const c=CFG(),off=S.remOff||{},hl=(S.days[today()]||{}).hl;
+ $('#v-settings').innerHTML=`<h2 class="sec">Settings</h2>
+ <div class="card sg"><h3>You</h3>${fld('name','Name','text','autocomplete="given-name"')}${fld('goalLabel','Goal name','text')}${fld('goalDate','Goal date','date')}${fld('waistTarget','Waist target (cm)','number','inputmode="decimal"')}</div>
+ <div class="card sg"><h3>Daily targets</h3>${fld('kcal','Calories (kcal)','number','inputmode="numeric"')}${fld('protein','Protein (g)','number','inputmode="numeric"')}${fld('carbs','Carbs (g)','number','inputmode="numeric"')}${fld('fat','Fat (g)','number','inputmode="numeric"')}${fld('steps','Steps','number','inputmode="numeric"')}</div>
+ <div class="card sg"><h3>Training</h3><div class="sf"><span>Gym days</span><div class="days">${['S','M','T','W','T','F','S'].map((d,i)=>`<button class="dayb ${c.gymDays.includes(i)?'on':''}" data-act="cfg-day" data-d="${i}" aria-pressed="${c.gymDays.includes(i)}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]}">${d}</button>`).join('')}</div></div>
+  <div class="sf"><span>Default place</span><div class="seg sm"><button class="${(S.mode||'gym')==='gym'?'on':''}" data-act="mode" data-m="gym">Gym</button><button class="${S.mode==='home'?'on':''}" data-act="mode" data-m="home">Home</button></div></div>
+  ${fld('gymTime','Gym reminder','time')}${fld('rest','Rest after superset (s)','number','inputmode="numeric" step="15"')}${fld('cardio','Cardio finisher (min)','number','inputmode="numeric"')}</div>
+ <div class="card sg"><h3>Reminders</h3><p class="cue" style="margin:0 0 6px">Shown inside the app with a sound while it’s open. A web app can’t alert you when it’s closed.</p>
+  <div class="remt">${REMT.map(([t,l])=>`<button class="slot ${off[t]?'':'on'}" data-act="rem-type" data-t="${t}" aria-pressed="${!off[t]}">${l}</button>`).join('')}<button class="slot ${S.remMute?'':'on'}" data-act="rem-sound" aria-pressed="${!S.remMute}">Sound</button></div>
+  ${fld('pf1','Pelvic floor 1','time')}${fld('pf2','Pelvic floor 2','time')}${fld('eve','Evening belly check','time')}</div>
+ <div class="card sg" id="healthcard"><h3>Apple Health</h3>
+  ${hl?`<p class="cue" style="margin:0 0 8px">Today from Health: <b>${(hl.steps||0).toLocaleString()} steps</b>${hl.active?' · '+hl.active+' active kcal':''}${hl.weight?' · '+hl.weight+' kg':''}</p>`:''}
+  ${IS_APP?`<div class="airow"><button class="btn" data-act="health-get">Get steps and weight</button><button class="btn ghost" data-act="health-send">Send food to Health</button></div>
+  ${HP?`<button class="btn wide" style="margin-top:10px" data-act="health-paste">Paste health data</button>`:''}`:`<p class="cue" style="margin:0">Use the iPhone app version (the GitHub link on your home screen) to connect Apple Health.</p>`}
+  ${PASTE==='health'?`<textarea id="hpaste" rows="2" placeholder="Long-press and Paste"></textarea><button class="btn wide" style="margin-top:8px" data-act="health-paste-manual">Import</button>`:''}
+  <details class="howto"><summary>One-time setup (two Shortcuts)</summary>
+  <p class="cue">Web apps can’t read Health directly, so two Apple Shortcuts pass the data across. Create them in the Shortcuts app with these exact names.</p>
+  <p><b>1. “Shred Health”</b> (Health → Shred)</p><ol>
+   <li>Add <b>Find Health Samples</b>: Type <b>Steps</b>, Start Date <b>is today</b>. Then <b>Calculate Statistics</b>: Sum. Then <b>Set Variable</b> “Steps”.</li>
+   <li>Repeat with <b>Active Energy</b>, saving as “Active”.</li>
+   <li>Add <b>Find Health Samples</b>: Type <b>Weight</b>, Sort by Start Date, Latest First, Limit 1. <b>Set Variable</b> “Weight”.</li>
+   <li>Add <b>Text</b>: <code>SHRED steps=[Steps] active=[Active] weight=[Weight]</code> (insert the variables).</li>
+   <li>Add <b>Copy to Clipboard</b>, then <b>Show Notification</b> “Copied. Back to Shred”.</li></ol>
+  <p><b>2. “Shred Log”</b> (Shred → Health)</p><ol>
+   <li>Add <b>Get Clipboard</b>, then <b>Split Text</b> by Custom <code>,</code></li>
+   <li><b>Get Item from List</b> index 2 → <b>Log Health Sample</b>: Dietary Energy (kcal).</li>
+   <li>Index 3 → Protein (g). Index 4 → Carbohydrates (g). Index 5 → Total Fat (g).</li>
+   <li>Optional: index 6 → <b>If</b> greater than 0 → Log Health Sample: Waist Circumference (cm).</li></ol>
+  <p class="cue">Then tap <b>Get steps and weight</b> any time, come back here and tap <b>Paste health data</b>. Steps tick your step habit and weight goes into Progress. Tap <b>Send food to Health</b> once each night, after your last meal; tapping it twice logs the food twice.</p></details></div>
+ ${!SAMPLE?`<div class="card sg"><h3>Meal estimates</h3>${KEY?`<p class="cue" style="margin:0 0 8px">Using your Anthropic API key, stored only on this phone.</p><button class="btn ghost wide" data-act="key-del">Remove key</button>`:`<p class="cue" style="margin:0 0 8px">Add your own Anthropic API key to have meals worked out here.</p><div class="custom"><input id="akey" type="password" autocomplete="off" placeholder="sk-ant-…" aria-label="Anthropic API key"><button class="btn" data-act="key-save">Save</button></div>`}</div>`:''}
+ <div class="card sg"><h3>Move your data</h3><p class="cue" style="margin:0 0 8px">To bring what you logged in the Claude version into this app: in the Claude version, tap <b>Copy all my data</b>. Then here, tap <b>Paste my data</b>. Both sets are merged, nothing is overwritten.</p>
+  <div class="airow"><button class="btn ghost" data-act="data-copy">Copy all my data</button><button class="btn" data-act="data-paste">Paste my data</button></div>
+  ${PASTE==='data'?`<textarea id="dpaste" rows="3" placeholder="Long-press and Paste"></textarea><button class="btn wide" style="margin-top:8px" data-act="data-paste-manual">Import</button>`:''}
+  <button class="btn ghost wide" style="margin-top:10px;color:#d64545" data-act="data-reset">${RESETARM?'Tap again to erase everything':'Erase all data on this device'}</button></div>
+ <p class="credit">Shred · ${IS_APP?'iPhone app':'Claude version'} · Exercise photos: free-exercise-db (public domain)</p>`}
+function mergeState(a,b){const out=JSON.parse(JSON.stringify(a));for(const k in (b.days||{})){const x=out.days[k],y=b.days[k];if(!x){out.days[k]=y;continue}
+  x.h=Object.assign({},y.h||{},x.h||{});for(const hk in (y.h||{}))if(y.h[hk])x.h[hk]=true;const ts=new Set((x.p||[]).map(e=>e.t));x.p=(x.p||[]).concat((y.p||[]).filter(e=>!ts.has(e.t)));
+  x.m=Object.assign({},y.m||{},x.m||{});x.pf=Math.max(x.pf||0,y.pf||0);x.bl=x.bl||y.bl;if(y.hl&&(!x.hl||(y.hl.at||0)>(x.hl.at||0)))x.hl=y.hl}
+ const st=new Set(out.sessions.map(s=>s.t));out.sessions=out.sessions.concat((b.sessions||[]).filter(s=>!st.has(s.t))).sort((p,q)=>p.t-q.t);
+ const bd={};(out.body||[]).concat(b.body||[]).forEach(r=>{const o=bd[r.d]||{d:r.d};['waist','ev','weight'].forEach(f=>{if(r[f]!==''&&r[f]!=null&&r[f]!==0)o[f]=r[f]});bd[r.d]=o});out.body=Object.values(bd).sort((p,q)=>p.d<q.d?-1:1);
+ for(const g in (b.gp||{}))if(b.gp[g])out.gp[g]=true;if(!out.cfg&&b.cfg)out.cfg=b.cfg;if(!out.live&&b.live)out.live=b.live;return out}
+function importData(txt){let r;try{const a=txt.indexOf('{');r=JSON.parse(txt.slice(a))}catch(e){toast('That didn’t look like Shred data');return false}if(!r||r.v!==1){toast('That didn’t look like Shred data');return false}
+ S=Object.assign(blank(),mergeState(S,Object.assign(blank(),r)));save();PASTE=null;renderAll();const n=Object.keys(r.days||{}).length;toast('Imported '+n+' day'+(n===1?'':'s')+' and '+(r.sessions||[]).length+' workout'+((r.sessions||[]).length===1?'':'s'));return true}
+function parseHealth(txt){const o={};String(txt).replace(/(steps|active|weight)\s*=\s*([\d.,]+)/gi,(_,k,v)=>{o[k.toLowerCase()]=parseFloat(v.replace(/,/g,''))});
+ if(o.steps==null&&o.weight==null&&o.active==null){toast('No health data found. Run the Shred Health shortcut first');return false}
+ const k=today(),d=day(k);d.hl={steps:Math.round(o.steps||0),active:Math.round(o.active||0),weight:o.weight?Math.round(o.weight*10)/10:0,at:Date.now()};
+ if(d.hl.steps>=(+CFG().steps||8000))d.h.steps=true;
+ if(d.hl.weight>30&&d.hl.weight<250){const ex=S.body.find(x=>x.d===k)||{d:k,waist:'',ev:''};ex.weight=d.hl.weight;S.body=S.body.filter(x=>x.d!==k).concat(ex).sort((p,q)=>p.d<q.d?-1:1)}
+ HP=false;PASTE=null;save();renderAll();toast('Health: '+d.hl.steps.toLocaleString()+' steps'+(d.hl.weight?' · '+d.hl.weight+' kg':''));return true}
+function applyCfg(){const c=CFG();TRIP=parseKey(c.goalDate||DEF.goalDate);PROTEIN=+c.protein||130;TARGET=+c.waistTarget||90;TG.k=+c.kcal||1950;TG.c=+c.carbs||180;TG.f=+c.fat||65;CARDIO_MIN=+c.cardio||15;if(c.rest)S.rest=+c.rest}
+function renderAll(){applyCfg();const keep=['bw','bev','bkg','cg','aitxt'].map(i=>{const e=document.getElementById(i);return e?e.value:''});R.forEach(f=>f());{const bd=$('#badge'),n=dueRems().length;if(bd){bd.hidden=!n;bd.textContent=n}}if(F.open&&document.activeElement?.id!=='fzkg')renderFocus();['bw','bev','bkg','cg','aitxt'].forEach((i,j)=>{const e=document.getElementById(i);if(e&&keep[j])e.value=keep[j]});popId=null}
 
 document.addEventListener('click',e=>{
  const tbb=e.target.closest('.tabs button');if(tbb){tab(tbb.dataset.tab);return}
@@ -792,6 +863,16 @@ document.addEventListener('click',e=>{
   case 'ai-type':tab('food');setTimeout(()=>{const t=$('#aitxt');if(t)t.focus()},60);break;
   case 'ai-snap':tab('food');{const f=$('#aiph');if(f)f.click()}break;
   case 'ai-go':aiRun();break;
+  case 'cfg-day':{const c=CFG(),d=+el.dataset.d,g=c.gymDays.includes(d)?c.gymDays.filter(x=>x!==d):c.gymDays.concat(d).sort();S.cfg=Object.assign(S.cfg||{},{gymDays:g});save();renderAll();break}
+  case 'health-get':HP=true;save();renderAll();location.href='shortcuts://run-shortcut?name='+encodeURIComponent('Shred Health');break;
+  case 'health-paste':if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(t=>{if(!parseHealth(t)){PASTE='health';renderAll()}},()=>{PASTE='health';tab('settings');renderAll()})}else{PASTE='health';tab('settings');renderAll()}break;
+  case 'health-paste-manual':parseHealth(($('#hpaste')||{}).value||'');break;
+  case 'health-send':{const k=today(),bw=S.body.find(x=>x.d===k),t=['SHREDLOG',sumF(k,'k'),prot(k),sumF(k,'c'),sumF(k,'f'),bw&&bw.waist?bw.waist:0].join(',');
+   try{navigator.clipboard.writeText(t)}catch(e){}location.href='shortcuts://run-shortcut?name='+encodeURIComponent('Shred Log');break}
+  case 'data-copy':{const t='SHREDDATA '+JSON.stringify(S);navigator.clipboard.writeText(t).then(()=>toast('All your data is copied. Now paste it in the other app'),()=>{PASTE='data';renderAll();setTimeout(()=>{const a=$('#dpaste');if(a){a.value=t;a.select()}},50);toast('Select all and copy the text below')});break}
+  case 'data-paste':if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(t=>{if(!importData(t)){PASTE='data';renderAll()}},()=>{PASTE='data';renderAll()})}else{PASTE='data';renderAll()}break;
+  case 'data-paste-manual':importData(($('#dpaste')||{}).value||'');break;
+  case 'data-reset':if(!RESETARM){RESETARM=1;renderAll();setTimeout(()=>{RESETARM=0;renderAll()},3000);break}RESETARM=0;S=blank();save();renderAll();toast('Everything on this device was erased');break;
   case 'key-save':{const v=($('#akey').value||'').trim();if(!/^sk-ant-/.test(v)){toast('That doesn’t look like an Anthropic key');break}KEY=v;try{localStorage.setItem('shred-key',v)}catch(e){}SIMG=true;renderAll();toast('Key saved on this phone');break}
   case 'key-del':KEY='';try{localStorage.removeItem('shred-key')}catch(e){}if(!SAMPLE)SIMG=false;renderAll();break;
   case 'rem-go':{const r=remindersFor(today()).find(x=>x.id===el.dataset.id);if(r)runRem(r);break}
@@ -830,7 +911,7 @@ document.addEventListener('click',e=>{
    const nx=nextItem();if(!nx){stopRest();renderFocus();scrollTo(0,0);confetti(150);toast('Every set done');break}
    const ni=pl.findIndex(x=>x.k===nx[0]),partner=ex.first&&pl[ni].ss===ex.ss&&pl[ni].k!==ex.k;F.idx=ni;renderFocus();scrollTo(0,0);
    if(partner)toast('Straight into: '+pl[ni].n);else{startRest(S.rest||75);$('#rnext').textContent='Next: '+pl[ni].n+' · set '+(nx[1]+1);const ri=$('#rimg');ri.src=src(pl[ni],frames(pl[ni])[0]);ri.hidden=false}break}
-  case 'restlen':S.rest=+el.dataset.s;save();renderAll();break;
+  case 'restlen':S.rest=+el.dataset.s;S.cfg=Object.assign(S.cfg||{},{rest:S.rest});save();renderAll();break;
   case 'rest-add':rEnd+=15000;rTot+=15;break;
   case 'rest-skip':stopRest();break;
   case 'finish':{const any=Object.values(S.live.sets).some(x=>x.some(y=>y.done));if(!any){toast('Do at least one set first');break}
@@ -861,7 +942,7 @@ document.addEventListener('click',e=>{
  }
 });
 document.addEventListener('input',e=>{if(e.target.id==='fzkg'&&S.live)setKg(e.target.value.trim())});
-document.addEventListener('change',e=>{if(e.target.id==='aiph'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];if(AI.url)URL.revokeObjectURL(AI.url);AI.img=f;AI.url=URL.createObjectURL(f);AI.err='';AI.res=null;if(TAB!=='food')tab('food');renderAll()}});
+document.addEventListener('change',e=>{const ck=e.target.dataset&&e.target.dataset.cfg;if(ck){let v=e.target.value;if(e.target.type==='number'){v=+v;if(!(v>0)){renderAll();return}}if(e.target.type==='text'&&!v.trim()){renderAll();return}S.cfg=Object.assign(S.cfg||{},{[ck]:v});if(ck==='rest')S.rest=+v;save();renderAll();toast('Saved');return}if(e.target.id==='aiph'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];if(AI.url)URL.revokeObjectURL(AI.url);AI.img=f;AI.url=URL.createObjectURL(f);AI.err='';AI.res=null;if(TAB!=='food')tab('food');renderAll()}});
 addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(t&&t!==TAB&&document.getElementById('t-'+t))tab(t)});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#pf').hidden)closePF();else if(F.open)closeFocus()});
 let sx=null;$('#focus').addEventListener('touchstart',e=>{sx=e.target.closest('.hero')?e.touches[0].clientX:null},{passive:true});
@@ -869,6 +950,7 @@ $('#focus').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.change
 document.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open)$('#bk').value=JSON.stringify(S)},true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAll()});
 
+if(IS_APP&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 renderAll();tab(location.hash.slice(1)||'home');setTimeout(()=>document.body.classList.remove('intro'),1600);
 (async()=>{try{if(!window.claude||typeof claude.use!=='function')return;const s=await claude.use('sample');if(!s)return;SAMPLE=s;const l=await s.limits().catch(()=>null);SIMG=!!(l&&l.images)}catch(e){}finally{AICHK=true;if(!SAMPLE&&KEY)SIMG=true;renderAll()}})();
 function sig(){return dueRems().map(r=>r.id).join(',')}
