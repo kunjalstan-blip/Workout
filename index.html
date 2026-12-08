@@ -667,8 +667,9 @@ const CAM='<svg viewBox="0 0 24 24" class="ic"><path d="M4 8h3l2-3h6l2 3h3v11H4z
 let SAMPLE=null,SIMG=false,AICHK=false,AI={busy:false,res:null,err:'',img:null,url:'',ctl:null,slot:''};
 const SLOTS=[['am','Coffee'],['s1','Morning snack'],['lunch','Lunch'],['s2','Afternoon snack'],['gym','Post-gym'],['dinner','Dinner'],['other','Other']];
 function guessSlot(){const h=nowH(),d=today(),open=k=>!mst(d,k).done;if(h<10&&open('am'))return'am';if(h<11.75)return open('s1')?'s1':'lunch';if(h<15)return'lunch';if(h<17.25)return open('s2')?'s2':'other';if(h<19)return isGym(d)&&open('gym')?'gym':'dinner';return'dinner'}
-let KEY='';try{KEY=localStorage.getItem('shred-key')||''}catch(e){}
-const AIERR={bad_key:'Your API key was rejected. Check it in the box below.',rate_limited:'Too many requests right now. Try again in a minute.',image_rejected:'That photo didn’t work. Try another JPEG or PNG.',refused:'Couldn’t estimate that. Try describing it differently.',session_expired:'Sign in to Claude again, then retry.',prompt_too_large:'That’s too long. Describe one meal at a time.',images_unavailable:'Photos aren’t available here. Describe the meal instead.'};
+let KEY='',OAM='gpt-6-sol';try{KEY=localStorage.getItem('shred-key')||'';OAM=localStorage.getItem('shred-oai-model')||OAM}catch(e){}
+const isOAI=()=>!!KEY&&!KEY.startsWith('sk-ant-');
+const AIERR={bad_key:'Your API key was rejected. Check it in Settings.',no_credit:'Your OpenAI account is out of credit. Add some at platform.openai.com.',bad_model:'That model isn’t available on your key. Change it in Settings → Meal estimates.',rate_limited:'Too many requests right now. Try again in a minute.',image_rejected:'That photo didn’t work. Try another JPEG or PNG.',refused:'Couldn’t estimate that. Try describing it differently.',session_expired:'Sign in to Claude again, then retry.',prompt_too_large:'That’s too long. Describe one meal at a time.',images_unavailable:'Photos aren’t available here. Describe the meal instead.'};
 function aiPrompt(txt,photo){return `You estimate nutrition for a food log. The user is a 40-year-old Indian man living in Australia (183 cm, 82 kg) who is cutting belly fat. Daily targets: about 1950 kcal and 130 g protein. He avoids fizzy drinks, has roti or rice at dinner but not both, and gets bloated in the evenings.
 Estimate the nutrition of ${photo?'the meal in the attached photo':'the food described below'}. Use typical Australian and Indian portion sizes unless amounts are given. Split it into separate items.
 Reply with only JSON in exactly this shape:
@@ -678,7 +679,12 @@ ${txt?'His description: '+txt:'No description given.'}`}
 const n0=v=>Math.max(0,Math.round(+v||0));
 async function shrink(file){try{const bm=await createImageBitmap(file),sc=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(b)})}catch(e){throw{code:'image_rejected'}}}
-async function directAI(prompt,img,signal){const content=[];if(img)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await shrink(img)}});content.push({type:'text',text:prompt});
+async function openAI(prompt,img,signal){const content=[{type:'text',text:prompt}];if(img)content.push({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+await shrink(img)}});
+ let r;try{r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal,headers:{'content-type':'application/json','authorization':'Bearer '+KEY},body:JSON.stringify({model:OAM,max_completion_tokens:2000,messages:[{role:'user',content}]})})}catch(e){throw{code:signal.aborted?'cancelled':'upstream_error'}}
+ let j={};try{j=await r.json()}catch(e){}const ec=j&&j.error&&(j.error.code||j.error.type);
+ if(r.status===401||r.status===403)throw{code:'bad_key'};if(r.status===429)throw{code:ec==='insufficient_quota'?'no_credit':'rate_limited'};if(r.status===404||ec==='model_not_found')throw{code:'bad_model'};if(!r.ok)throw{code:'upstream_error'};
+ const t=(((j.choices||[])[0]||{}).message||{}).content||'',a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw{code:'invalid_json'};try{return JSON.parse(t.slice(a,b+1))}catch(e){throw{code:'invalid_json'}}}
+async function directAI(prompt,img,signal){if(isOAI())return openAI(prompt,img,signal);const content=[];if(img)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await shrink(img)}});content.push({type:'text',text:prompt});
  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:1500,messages:[{role:'user',content}]})})}catch(e){throw{code:signal.aborted?'cancelled':'upstream_error'}}
  if(r.status===401||r.status===403)throw{code:'bad_key'};if(r.status===429)throw{code:'rate_limited'};if(!r.ok)throw{code:'upstream_error'};
  const j=await r.json(),t=((j.content||[]).find(c=>c.type==='text')||{}).text||'',a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw{code:'invalid_json'};try{return JSON.parse(t.slice(a,b+1))}catch(e){throw{code:'invalid_json'}}}
@@ -699,8 +705,8 @@ const mbar=(lbl,v,t,u,col)=>`<div class="mb"><div class="mbh"><span>${lbl}</span
 function renderFuel(){
  const k=today(),p=prot(k),kc=sumF(k,'k'),cb=sumF(k,'c'),ft=sumF(k,'f'),log=(S.days[k]?.p)||[];
  let ai;
- if(!SAMPLE&&!KEY)ai=AICHK?`<p class="cue">Inside Claude this works automatically. Here, add your own Anthropic API key to turn on meal estimates. It’s stored only on this phone and each estimate costs a fraction of a cent.</p>
-  <div class="custom"><input id="akey" type="password" autocomplete="off" placeholder="sk-ant-…" aria-label="Anthropic API key"><button class="btn" data-act="key-save">Save</button></div><p class="mute" style="font-size:12px;margin:6px 0 0">Get a key at console.anthropic.com and set a low monthly spend limit on it.</p>`:`<p class="cue">Checking for Claude…</p>`;
+ if(!SAMPLE&&!KEY)ai=AICHK?`<p class="cue">Inside Claude this works automatically. Here, add your own OpenAI or Anthropic API key to turn on meal estimates. It’s stored only on this phone and each estimate costs a fraction of a cent.</p>
+  <div class="custom"><input id="akey" type="password" autocomplete="off" placeholder="sk-…" aria-label="API key"><button class="btn" data-act="key-save">Save</button></div><p class="mute" style="font-size:12px;margin:6px 0 0">Set a low monthly spend limit on the key.</p>`:`<p class="cue">Checking for Claude…</p>`;
  else{const T=AI.res&&AI.res.items.length?aiTotals(AI.res.items):null;
   ai=`<textarea id="aitxt" rows="2" placeholder="e.g. 2 rotis, chicken curry and half a cup of rice" aria-label="Describe what you ate" ${AI.busy?'disabled':''}></textarea>
   ${AI.url?`<div class="aiimg"><img src="${AI.url}" alt="Your meal photo"><button class="x" data-act="ai-clear-img" aria-label="Remove photo">×</button></div>`:''}
@@ -713,9 +719,9 @@ function renderFuel(){
    <div class="slotrow"><span>Log as</span><div class="slots">${SLOTS.filter(([s])=>s!=='gym'||isGym(today())).map(([s,t])=>`<button class="slot ${AI.slot===s?'on':''}" data-act="ai-slot" data-s="${s}" aria-pressed="${AI.slot===s}">${t}</button>`).join('')}</div></div>
    <p class="mute" style="font-size:12px;margin:6px 0 0">Estimates${AI.res.conf?' · '+esc(AI.res.conf)+' confidence':''}. Portions vary, so treat these as a guide.</p>
    <div class="airow"><button class="btn ghost" data-act="ai-discard">Discard</button><button class="btn" data-act="ai-add">Add to today</button></div></div>`:''}
-  ${!SAMPLE&&KEY?`<p class="mute" style="font-size:12px;margin:10px 0 0">Using your API key. <button class="lnk" style="min-height:0;margin:0" data-act="key-del">Remove key</button></p>`:''}`}
+  ${!SAMPLE&&KEY?`<p class="mute" style="font-size:12px;margin:10px 0 0">Using your ${isOAI()?'OpenAI':'Anthropic'} key. <button class="lnk" style="min-height:0;margin:0" data-act="key-del">Remove key</button></p>`:''}`}
  $('#v-fuel').innerHTML=`<h2 class="sec">Food <span class="cnt">${kc.toLocaleString()} kcal</span></h2>
- <div class="card ai"><h3>Log what you ate</h3><p class="cue" style="margin:2px 0 10px">Type it or snap a photo. Claude works out the calories and macros.</p>${ai}</div>
+ <div class="card ai"><h3>Log what you ate</h3><p class="cue" style="margin:2px 0 10px">Type it or snap a photo. ${!SAMPLE&&isOAI()?'AI':'Claude'} works out the calories and macros.</p>${ai}</div>
  <div class="card macros">${mbar('Calories',kc,TG.k,'kcal','var(--or)')}${mbar('Protein',p,PROTEIN,'g','var(--sky)')}${mbar('Carbs',cb,TG.c,'g','var(--ink)')}${mbar('Fat',ft,TG.f,'g','var(--mute)')}
   <p class="cue" style="font-size:13px;margin:8px 0 0">Counts planned meals you’ve ticked plus anything you log.</p></div>
  <h2>Today’s log</h2>
@@ -828,7 +834,7 @@ function renderSettings(){const c=CFG(),off=S.remOff||{},hl=(S.days[today()]||{}
    <li>Index 3 → Protein (g). Index 4 → Carbohydrates (g). Index 5 → Total Fat (g).</li>
    <li>Optional: index 6 → <b>If</b> greater than 0 → Log Health Sample: Waist Circumference (cm).</li></ol>
   <p class="cue">Then tap <b>Get steps and weight</b> any time, come back here and tap <b>Paste health data</b>. Steps tick your step habit and weight goes into Progress. Tap <b>Send food to Health</b> once each night, after your last meal; tapping it twice logs the food twice.</p></details></div>
- ${!SAMPLE?`<div class="card sg"><h3>Meal estimates</h3>${KEY?`<p class="cue" style="margin:0 0 8px">Using your Anthropic API key, stored only on this phone.</p><button class="btn ghost wide" data-act="key-del">Remove key</button>`:`<p class="cue" style="margin:0 0 8px">Add your own Anthropic API key to have meals worked out here.</p><div class="custom"><input id="akey" type="password" autocomplete="off" placeholder="sk-ant-…" aria-label="Anthropic API key"><button class="btn" data-act="key-save">Save</button></div>`}</div>`:''}
+ ${!SAMPLE?`<div class="card sg"><h3>Meal estimates</h3>${KEY?`<p class="cue" style="margin:0 0 8px">Using your ${isOAI()?'OpenAI':'Anthropic'} API key, stored only on this phone.</p>${isOAI()?`<label class="sf" style="border-top:0"><span>OpenAI model</span><input id="oaim" type="text" value="${esc(OAM)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>`:''}<button class="btn ghost wide" data-act="key-del">Remove key</button>`:`<p class="cue" style="margin:0 0 8px">Paste an OpenAI or Anthropic API key to have meals worked out here.</p><div class="custom"><input id="akey" type="password" autocomplete="off" placeholder="sk-…" aria-label="API key"><button class="btn" data-act="key-save">Save</button></div>`}</div>`:''}
  <div class="card sg"><h3>Move your data</h3><p class="cue" style="margin:0 0 8px">To bring what you logged in the Claude version into this app: in the Claude version, tap <b>Copy all my data</b>. Then here, tap <b>Paste my data</b>. Both sets are merged, nothing is overwritten.</p>
   <div class="airow"><button class="btn ghost" data-act="data-copy">Copy all my data</button><button class="btn" data-act="data-paste">Paste my data</button></div>
   ${PASTE==='data'?`<textarea id="dpaste" rows="3" placeholder="Long-press and Paste"></textarea><button class="btn wide" style="margin-top:8px" data-act="data-paste-manual">Import</button>`:''}
@@ -873,7 +879,7 @@ document.addEventListener('click',e=>{
   case 'data-paste':if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(t=>{if(!importData(t)){PASTE='data';renderAll()}},()=>{PASTE='data';renderAll()})}else{PASTE='data';renderAll()}break;
   case 'data-paste-manual':importData(($('#dpaste')||{}).value||'');break;
   case 'data-reset':if(!RESETARM){RESETARM=1;renderAll();setTimeout(()=>{RESETARM=0;renderAll()},3000);break}RESETARM=0;S=blank();save();renderAll();toast('Everything on this device was erased');break;
-  case 'key-save':{const v=($('#akey').value||'').trim();if(!/^sk-ant-/.test(v)){toast('That doesn’t look like an Anthropic key');break}KEY=v;try{localStorage.setItem('shred-key',v)}catch(e){}SIMG=true;renderAll();toast('Key saved on this phone');break}
+  case 'key-save':{const v=($('#akey').value||'').trim();if(!/^sk-/.test(v)){toast('That doesn’t look like an API key');break}KEY=v;try{localStorage.setItem('shred-key',v)}catch(e){}SIMG=true;renderAll();toast('Key saved on this phone ('+(v.startsWith('sk-ant-')?'Anthropic':'OpenAI')+')');break}
   case 'key-del':KEY='';try{localStorage.removeItem('shred-key')}catch(e){}if(!SAMPLE)SIMG=false;renderAll();break;
   case 'rem-go':{const r=remindersFor(today()).find(x=>x.id===el.dataset.id);if(r)runRem(r);break}
   case 'rem-x':{const d=day(today());d.rd=d.rd||{};d.rd[el.dataset.id]=1;save();renderAll();break}
@@ -942,7 +948,7 @@ document.addEventListener('click',e=>{
  }
 });
 document.addEventListener('input',e=>{if(e.target.id==='fzkg'&&S.live)setKg(e.target.value.trim())});
-document.addEventListener('change',e=>{const ck=e.target.dataset&&e.target.dataset.cfg;if(ck){let v=e.target.value;if(e.target.type==='number'){v=+v;if(!(v>0)){renderAll();return}}if(e.target.type==='text'&&!v.trim()){renderAll();return}S.cfg=Object.assign(S.cfg||{},{[ck]:v});if(ck==='rest')S.rest=+v;save();renderAll();toast('Saved');return}if(e.target.id==='aiph'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];if(AI.url)URL.revokeObjectURL(AI.url);AI.img=f;AI.url=URL.createObjectURL(f);AI.err='';AI.res=null;if(TAB!=='food')tab('food');renderAll()}});
+document.addEventListener('change',e=>{if(e.target.id==='oaim'){const v=e.target.value.trim();if(v){OAM=v;try{localStorage.setItem('shred-oai-model',v)}catch(x){}toast('Model saved')}return}const ck=e.target.dataset&&e.target.dataset.cfg;if(ck){let v=e.target.value;if(e.target.type==='number'){v=+v;if(!(v>0)){renderAll();return}}if(e.target.type==='text'&&!v.trim()){renderAll();return}S.cfg=Object.assign(S.cfg||{},{[ck]:v});if(ck==='rest')S.rest=+v;save();renderAll();toast('Saved');return}if(e.target.id==='aiph'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];if(AI.url)URL.revokeObjectURL(AI.url);AI.img=f;AI.url=URL.createObjectURL(f);AI.err='';AI.res=null;if(TAB!=='food')tab('food');renderAll()}});
 addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(t&&t!==TAB&&document.getElementById('t-'+t))tab(t)});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#pf').hidden)closePF();else if(F.open)closeFocus()});
 let sx=null;$('#focus').addEventListener('touchstart',e=>{sx=e.target.closest('.hero')?e.touches[0].clientX:null},{passive:true});
