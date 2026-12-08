@@ -285,6 +285,10 @@ body.fzon .tabs{display:none}
 .linkbox{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;text-align:center}.qrbox{background:#fff;border-radius:16px;padding:10px;width:min(78vw,280px);margin:10px auto 0;aspect-ratio:1;display:grid;place-items:center;color:#16171a;font-size:13px}.qrbox img{width:100%;height:auto;image-rendering:pixelated;display:block}
 .scanov{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}.scanov[hidden]{display:none}
 .scanov video{width:100%;max-width:520px;max-height:60vh;object-fit:cover;border-radius:20px}.scanframe{position:absolute;width:min(60vw,260px);aspect-ratio:1;border:3px solid #ff5b1f;border-radius:24px;pointer-events:none;top:calc(50% - min(30vw,130px) - 40px)}.scanov p{color:#fff;text-align:center;margin:0}
+.dateline{margin:10px 2px -4px;font-size:14px;font-weight:700;color:var(--mute)}
+.wkseg button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;min-height:48px}.wkseg small{font-size:11px;font-weight:600;opacity:.75}
+.weekplan{display:grid;gap:6px}.wprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--bg);border-radius:14px;padding:8px 12px;border:1.5px solid transparent}.wprow.on{border-color:var(--or)}
+.wpd{width:46px;flex:none;text-align:center}.wpd b{display:block;font-size:16px}.wpd small{font-size:11px}.wpn{flex:1}.wpn b{display:block}.wpn small{font-size:12px}
 /* Tabs, toast, confetti */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .tabs div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px;margin:0 auto}
@@ -336,7 +340,7 @@ const parseKey=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c
 const today=()=>key(new Date());
 const fmt=(d,o)=>d.toLocaleDateString('en-AU',o);
 let TRIP=new Date(2027,0,4),PROTEIN=130,TARGET=90;const START=new Date(2026,11,7),WEEK2=new Date(2026,11,14),LS='shred-jan4-v1';
-const DEF={name:'Kunjal',goalDate:'2027-01-04',goalLabel:'Goal',kcal:1950,protein:130,carbs:180,fat:65,waistTarget:90,gymDays:[1,2,3,4,5],gymTime:'17:15',rest:75,cardio:15,pf1:'12:45',pf2:'21:00',eve:'21:00',steps:8000};
+const DEF={gymStart:'2026-12-09',name:'Kunjal',goalDate:'2027-01-04',goalLabel:'Goal',kcal:1950,protein:130,carbs:180,fat:65,waistTarget:90,gymDays:[1,2,3,4,5],gymTime:'17:15',rest:75,cardio:15,pf1:'12:45',pf2:'21:00',eve:'21:00',steps:8000};
 const CFG=()=>Object.assign({},DEF,S.cfg||{});
 const hm=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return(a||0)+(b||0)/60},fmtT=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return((a%12)||12)+':'+pad(b||0)+(a<12?' am':' pm')};
 const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
@@ -410,7 +414,7 @@ const W={
  upper:{name:'Upper',day:'Day 4',sub:'Chest, back, arms, abs',ss:[['idp','dbr'],['hc','cc']]},
  lower:{name:'Lower',day:'Day 5',sub:'Glutes, quads, core',ss:[['gs','le'],['ht','db']]}};
 let CARDIO_MIN=15;const CARDIO={gym:{n:'Incline treadmill walk',img:'Walking_Treadmill',cue:'Incline 6–10%, about 5–6 km/h. Breathing hard, but you can still talk in short sentences.'},home:{n:'Brisk walk outside',img:'Trail_Running_Walking',cue:'Fast enough that talking takes effort. Hills or stairs make it harder.'}};
-const ORDER=['push','pull','legs','upper','lower'],LEG={A:'Workout A',B:'Workout B'},SETS=4,GYMSTART=new Date(2026,11,9);
+const ORDER=['push','pull','legs','upper','lower'],LEG={A:'Workout A',B:'Workout B'},SETS=4;const gymStart=()=>parseKey(CFG().gymStart||'2026-12-09');
 const wName=w=>W[w]?W[w].name:(LEG[w]||'Workout');
 function plan(w,mode){const out=[];W[w].ss.forEach((pair,si)=>pair.forEach((k,j)=>{const id=mode==='home'?HOME[k]:k;out.push(Object.assign({k:id,ss:si+1,first:j===0},LIB[id]))}));return out}
 function seqOf(pl){const out=[];[1,2].forEach(g=>{const grp=pl.filter(e=>e.ss===g);for(let s=0;s<SETS;s++)grp.forEach(e=>out.push([e.k,s]))});return out}
@@ -436,7 +440,11 @@ const ticks=k=>{const d=S.days[k];return d?HABITS.filter(h=>d.h&&d.h[h.k]).lengt
 const TOT=HABITS.length+2;
 const nextW=()=>{const l=S.sessions[S.sessions.length-1],i=l?ORDER.indexOf(l.w):-1;return ORDER[(i+1)%ORDER.length]};
 const week1=()=>parseKey(today())<WEEK2;
-const isGym=k=>(parseKey(k)>=GYMSTART&&CFG().gymDays.includes(parseKey(k).getDay()))||S.sessions.some(s=>s.d===k)||(!!S.live&&k===today());
+const isGymDay=k=>parseKey(k)>=gymStart()&&CFG().gymDays.includes(parseKey(k).getDay());
+const isGym=k=>isGymDay(k)||S.sessions.some(s=>s.d===k)||(!!S.live&&k===today());
+const WD=d=>d.toLocaleDateString('en-AU',{weekday:'long'}),WDs=d=>d.toLocaleDateString('en-AU',{weekday:'short'});
+function upcoming(n){const out=[],t=today();let d=parseKey(t),w=S.live?S.live.w:nextW();if(!S.live&&S.sessions.some(s=>s.d===t))d.setDate(d.getDate()+1);
+ for(let i=0;i<28&&out.length<n;i++){const k=key(d);if(isGymDay(k)||(S.live&&k===t&&!out.length)){out.push({k,w,d:new Date(d)});w=ORDER[(ORDER.indexOf(w)+1)%ORDER.length]}d.setDate(d.getDate()+1)}return out}
 const mealsFor=k=>MEALS.filter(m=>!m.gym||isGym(k));
 const mst=(k,mk)=>(S.days[k]&&S.days[k].m&&S.days[k].m[mk])||{o:0,done:false};
 const nowH=()=>{const n=new Date();return n.getHours()+n.getMinutes()/60};
@@ -463,7 +471,7 @@ function animRings(){requestAnimationFrame(()=>requestAnimationFrame(()=>$$('.rv
 const REMT=[['meals','Meals and snacks'],['gym','Gym'],['pf','Pelvic floor'],['eve','Evening belly check'],['weigh','Monday weigh-in']];
 function remindersFor(k){const d=S.days[k]||{},dt=parseKey(k),out=[],c=CFG();
  mealsFor(k).forEach(m=>out.push({id:'m-'+m.k,type:'meals',h:m.h,t:m.t+' '+m.ap,title:(m.k[0]==='s'?'Snack time: ':'')+m.title,sub:(m.o[mst(k,m.k).o]||m.o[0]).n,done:mst(k,m.k).done,go:'Done',act:['meal',m.k]}));
- if(isGym(k))out.push({id:'gym',type:'gym',h:hm(c.gymTime),t:fmtT(c.gymTime),title:'Gym: '+W[S.live?S.live.w:nextW()].name+' day',sub:'Weights, then '+CARDIO_MIN+' min cardio',done:S.sessions.some(s=>s.d===k),go:'Start',act:['gym']});
+ if(isGymDay(k))out.push({id:'gym',type:'gym',h:hm(c.gymTime),t:fmtT(c.gymTime),title:'Gym: '+W[S.live?S.live.w:nextW()].name+' day',sub:'Weights, then '+CARDIO_MIN+' min cardio',done:S.sessions.some(s=>s.d===k),go:'Start',act:['gym']});
  out.push({id:'pf1',type:'pf',h:hm(c.pf1),t:fmtT(c.pf1),title:'Pelvic floor session',sub:'3 minutes, guided',done:(d.pf||0)>=1,go:'Start',act:['pf']});
  out.push({id:'pf2',type:'pf',h:hm(c.pf2),t:fmtT(c.pf2),title:'Second pelvic floor session',sub:'3 minutes, guided',done:(d.pf||0)>=2,go:'Start',act:['pf']});
  out.push({id:'eve',type:'eve',h:hm(c.eve),t:fmtT(c.eve),title:'Rate your belly tonight',sub:'Plus evening waist if you can',done:!!d.bl,go:'Rate',act:['eve']});
@@ -481,14 +489,14 @@ function renderToday(){
  const k=today(),mid=parseKey(k),d=S.days[k]||{h:{},p:[]},p=prot(k),t=ticks(k);
  const left=Math.round((TRIP-mid)/864e5),TD=Math.max(1,Math.round((TRIP-START)/864e5)),n=Math.min(TD,Math.max(1,Math.floor((mid-START)/864e5)+1));
  const hr=new Date().getHours(),greet=hr<12?'Morning':hr<17?'Afternoon':'Evening';
- const done=S.sessions.find(s=>s.d===k),nw=nextW(),gym=CFG().gymDays.includes(mid.getDay()),pre=mid<GYMSTART;
+ const done=S.sessions.find(s=>s.d===k),nw=nextW(),gym=isGymDay(k),pre=mid<gymStart(),up=upcoming(1)[0];
  let wk;
  if(S.live)wk=`<div class="wk"><div><small>In progress</small><h3>${W[S.live.w].day}: ${W[S.live.w].name}</h3><p>Pick up where you left off</p></div><button class="btn" data-act="go-train">Resume</button></div>`;
  else if(done)wk=`<div class="wk"><div><small>Trained today</small><h3>${wName(done.w)} done</h3><p>Protein shake, then walk tonight</p></div><span class="tick" style="background:var(--or);border-color:var(--or);color:#16171a">${CHECK}</span></div>`;
- else wk=`<div class="wk"><div><small>${pre?'Gym starts tomorrow':gym?'Gym day':'Rest day'}</small><h3>${W[nw].day}: ${W[nw].name}</h3><p>${gym||pre?W[nw].sub+' · 35 min + 15 min cardio':'Weekend cardio: a 40-minute brisk walk. Back in the gym Monday.'}</p></div><button class="btn" data-act="start" data-w="${nw}">Start</button></div>`;
+ else wk=`<div class="wk"><div><small>${gym?'Gym today':up?'Next gym: '+(up.k===key(new Date(mid.getTime()+864e5))?'tomorrow':WD(up.d)):'Rest day'}</small><h3>${up?WDs(up.d)+': ':''}${W[nw].name}</h3><p>${gym||pre?W[nw].sub+' · 35 min + 15 min cardio':'Weekend cardio: a 40-minute brisk walk. Back in the gym Monday.'}</p></div><button class="btn" data-act="start" data-w="${nw}">Start</button></div>`;
  let streak=0;{const c=new Date(mid);if(ticks(k)<TOT-1)c.setDate(c.getDate()-1);while(ticks(key(c))>=TOT-1){streak++;c.setDate(c.getDate()-1)}}
  $('#v-today').innerHTML=`
- <h1>${greet}, ${esc(CFG().name)}</h1>
+ <p class="dateline">${mid.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'})}</p><h1>${greet}, ${esc(CFG().name)}</h1>
  ${IS_APP&&!Object.keys(S.days).some(x=>(S.days[x].p||[]).length||Object.values(S.days[x].h||{}).some(Boolean))&&!S.sessions.length&&!S.body.length?`<div class="card empty1"><h3>No data on this device yet</h3><p class="cue">This app keeps its own data, separate from the Claude version. To bring yours in: in the Claude version go to Settings → <b>Copy all my data</b>, then come back and tap the button below.</p><div class="airow"><button class="btn" data-act="data-paste">Paste my data</button><button class="btn ghost" data-act="go-sync">Set up sync</button></div></div>`:''}
  ${remBanner()}
  <div class="pass">
@@ -539,7 +547,7 @@ function renderHabits(){
 /* ---------- Meals ---------- */
 function renderMeals(){
  const k=today(),list=mealsFor(k),h=nowH(),p=prot(k),done=list.filter(m=>mst(k,m.k).done).length,nx=list.find(m=>!mst(k,m.k).done&&m.h>h);
- $('#v-meals').innerHTML=`<h2 class="sec">Today’s meals <span class="cnt">${done}/${list.length}</span></h2>
+ $('#v-meals').innerHTML=`<h2 class="sec">${WD(parseKey(k))}’s meals <span class="cnt">${done}/${list.length}</span></h2>
  <div class="card fuel">${ring('meals',done/list.length,96,10,'var(--or)',`<b style="font-size:22px">${done}/${list.length}</b>`)}
   <div><h3>${isGym(k)?'Gym day plan':'Rest day plan'}</h3><p class="cue">${p} g protein so far. Tap an option to swap it, tick it when you’ve eaten. Protein logs itself.</p></div></div>
  <div class="tl">${list.map(m=>{const st=mst(k,m.k),due=!st.done&&m.h<=h;
@@ -567,8 +575,9 @@ function renderTrain(){
  const L=S.live,w=L?L.w:(trainSel||nextW()),P=W[w],md=curMode(),pl=plan(w,md);
  let h=`<h2 class="sec">${L?'Gym · in progress':'Workout'}</h2>
  <div class="seg mode"><button class="${md==='gym'?'on':''}" data-act="mode" data-m="gym" ${L?'disabled':''}>At the gym</button><button class="${md==='home'?'on':''}" data-act="mode" data-m="home" ${L?'disabled':''}>At home</button></div>
- <div class="seg seg5" style="margin-top:8px">${ORDER.map(x=>`<button class="${x===w?'on':''}" data-act="sel" data-w="${x}" ${L&&x!==w?'disabled':''}>${W[x].name}</button>`).join('')}</div>
- <p class="sub">${P.day} · ${P.sub} · 4 × 10 in two supersets, then 15 min cardio · about 50 min${week1()?' · Week 1: keep weights light':''}</p>`;
+ ${(()=>{const up=upcoming(5),wd=x=>{const u=up.find(q=>q.w===x);return u?WDs(u.d):''};return `<div class="seg seg5 wkseg" style="margin-top:8px">${ORDER.map(x=>`<button class="${x===w?'on':''}" data-act="sel" data-w="${x}" ${L&&x!==w?'disabled':''}><span>${W[x].name}</span><small>${wd(x)}</small></button>`).join('')}</div>
+ ${L?'':`<div class="card weekplan"><h3>Coming up</h3>${up.map((u,i)=>`<button class="wprow ${u.w===w?'on':''}" data-act="sel" data-w="${u.w}"><span class="wpd"><b>${WDs(u.d)}</b><small>${u.d.getDate()} ${u.d.toLocaleDateString('en-AU',{month:'short'})}</small></span><span class="wpn"><b>${W[u.w].name}</b><small>${W[u.w].sub}</small></span>${u.k===today()?'<span class="tag">Today</span>':i===0&&u.k===key(new Date(Date.now()+864e5))?'<span class="tag sky">Tomorrow</span>':''}</button>`).join('')}<p class="cue" style="font-size:13px;margin:8px 0 0">If you miss a day, the plan shifts along so you never skip a workout.</p></div>`}`})()}
+ <p class="sub">${P.sub} · 4 × 10 in two supersets, then 15 min cardio · about 50 min${week1()?' · Week 1: keep weights light':''}</p>`;
  if(!L){
   h+=`<div class="exl">${pl.map((ex,i)=>{const last=lastFor(ex.k),hi=hint(ex,last);return `<button class="exr" data-act="guide" data-i="${i}">${animBox(ex)}<span class="exm"><span class="tag">Superset ${ex.ss}${ex.first?'a':'b'}</span><b>${ex.n}</b><small>${SETS} × ${ex.reps} ${unitTxt(ex)} · ${hi?`<span class="up">${hi}</span>`:lastTxt(ex,last)}</small></span><span class="chev">›</span></button>`}).join('')}</div>
   <p class="sub">Tap an exercise to watch the demo and the step-by-step. Rep 10 should feel hard but clean. Once you get all 4 × 10, go up a weight next time.</p>
@@ -879,7 +888,7 @@ function renderSettings(){setTimeout(()=>{if(LINKSHOW&&$('#qrbox')&&!$('#qrbox i
  <div class="card sg"><h3>Daily targets</h3>${fld('kcal','Calories (kcal)','number','inputmode="numeric"')}${fld('protein','Protein (g)','number','inputmode="numeric"')}${fld('carbs','Carbs (g)','number','inputmode="numeric"')}${fld('fat','Fat (g)','number','inputmode="numeric"')}${fld('steps','Steps','number','inputmode="numeric"')}</div>
  <div class="card sg"><h3>Training</h3><div class="sf"><span>Gym days</span><div class="days">${['S','M','T','W','T','F','S'].map((d,i)=>`<button class="dayb ${c.gymDays.includes(i)?'on':''}" data-act="cfg-day" data-d="${i}" aria-pressed="${c.gymDays.includes(i)}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]}">${d}</button>`).join('')}</div></div>
   <div class="sf"><span>Default place</span><div class="seg sm"><button class="${(S.mode||'gym')==='gym'?'on':''}" data-act="mode" data-m="gym">Gym</button><button class="${S.mode==='home'?'on':''}" data-act="mode" data-m="home">Home</button></div></div>
-  ${fld('gymTime','Gym reminder','time')}${fld('rest','Rest after superset (s)','number','inputmode="numeric" step="15"')}${fld('cardio','Cardio finisher (min)','number','inputmode="numeric"')}</div>
+  ${fld('gymStart','Plan starts','date')}${fld('gymTime','Gym reminder','time')}${fld('rest','Rest after superset (s)','number','inputmode="numeric" step="15"')}${fld('cardio','Cardio finisher (min)','number','inputmode="numeric"')}</div>
  <div class="card sg"><h3>Reminders</h3><p class="cue" style="margin:0 0 6px">Shown inside the app with a sound while it’s open. A web app can’t alert you when it’s closed.</p>
   <div class="remt">${REMT.map(([t,l])=>`<button class="slot ${off[t]?'':'on'}" data-act="rem-type" data-t="${t}" aria-pressed="${!off[t]}">${l}</button>`).join('')}<button class="slot ${S.remMute?'':'on'}" data-act="rem-sound" aria-pressed="${!S.remMute}">Sound</button></div>
   ${fld('pf1','Pelvic floor 1','time')}${fld('pf2','Pelvic floor 2','time')}${fld('eve','Evening belly check','time')}</div>
