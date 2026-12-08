@@ -258,6 +258,11 @@ body.fzon .tabs{display:none}
 .aierr{color:#d64545;font-size:14px;margin:10px 0 0}
 .aires{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;animation:rise .3s}.airt b{display:block;font-size:28px;font-weight:800}.airt span{font-size:14px;color:var(--mute)}
 .aires .li{background:var(--bg);margin-top:6px}.li em{display:block;font-style:normal;color:var(--mute);font-size:12px}
+.aiq{background:var(--soft);border-radius:16px;padding:12px;margin-top:10px}.aiq>b{font-size:15px}.aiq p{margin:10px 0 6px;font-size:14px;font-weight:600}
+.aiit{background:var(--bg);border-radius:14px;padding:10px 8px 10px 14px;margin-top:6px}.ait1{display:flex;align-items:center;gap:8px}.ait1 b{flex:1;font-size:15px}.ait1 span{font-weight:800;font-size:15px;white-space:nowrap}
+.ait2{display:flex;align-items:center;gap:10px;margin:6px 0 4px;flex-wrap:wrap}.aiit em{display:block;font-style:normal;color:var(--mute);font-size:12px}
+.step{display:flex;align-items:center;background:var(--panel);border-radius:999px}.step button{width:36px;height:36px;border-radius:50%;font-size:20px;font-weight:700;color:var(--ink);background:none;border:0}.step span{min-width:64px;text-align:center;font-size:14px;font-weight:700}
+.gin{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--mute)}.gin input{width:70px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 8px;font:inherit;font-weight:700;color:var(--ink);text-align:right}
 .ainote{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0 0}
 .macros{display:grid;gap:12px}.mbh{display:flex;justify-content:space-between;align-items:baseline;font-size:14px}.mbh b{font-size:16px}.mbh small{color:var(--mute);font-weight:600}
 .mbt{height:10px;border-radius:9px;background:var(--bg);overflow:hidden;margin-top:6px}.mbt i{display:block;height:100%;border-radius:9px;transition:width .6s}
@@ -682,19 +687,34 @@ function tickRest(){const left=Math.max(0,rEnd-Date.now());$('#rt').textContent=
 const TG={k:1950,c:180,f:65};
 const sumF=(k,f)=>Math.round((S.days[k]?.p||[]).reduce((a,x)=>a+(+x[f]||0),0));
 const CAM='<svg viewBox="0 0 24 24" class="ic"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',PEN='<svg viewBox="0 0 24 24" class="ic"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
-let SAMPLE=null,SIMG=false,AICHK=false,AI={busy:false,res:null,err:'',img:null,url:'',ctl:null,slot:''};
+let SAMPLE=null,SIMG=false,AICHK=false,AI={busy:false,res:null,err:'',img:null,url:'',ctl:null,slot:'',ans:{},txt:''};
 const SLOTS=[['am','Coffee'],['s1','Morning snack'],['lunch','Lunch'],['s2','Afternoon snack'],['gym','Post-gym'],['dinner','Dinner'],['other','Other']];
 function guessSlot(){const h=nowH(),d=today(),open=k=>!mst(d,k).done;if(h<10&&open('am'))return'am';if(h<11.75)return open('s1')?'s1':'lunch';if(h<15)return'lunch';if(h<17.25)return open('s2')?'s2':'other';if(h<19)return isGym(d)&&open('gym')?'gym':'dinner';return'dinner'}
 let KEYMSG='',KEY='',OAM='gpt-6-sol';try{KEY=localStorage.getItem('shred-key')||'';OAM=localStorage.getItem('shred-oai-model')||OAM}catch(e){}
 const isOAI=()=>!!KEY&&!KEY.startsWith('sk-ant-');
 const AIERR={oai_forbidden:'OpenAI refused this request for your account. Try another model in Settings → Meal estimates.',bad_key:'The API key was rejected as invalid. Copy it again from your OpenAI or Anthropic dashboard.',no_credit:'Your OpenAI account is out of credit. Add some at platform.openai.com.',bad_model:'That model isn’t available on your key. Change it in Settings → Meal estimates.',rate_limited:'Too many requests right now. Try again in a minute.',image_rejected:'That photo didn’t work. Try another JPEG or PNG.',refused:'Couldn’t estimate that. Try describing it differently.',session_expired:'Sign in to Claude again, then retry.',prompt_too_large:'That’s too long. Describe one meal at a time.',images_unavailable:'Photos aren’t available here. Describe the meal instead.'};
-function aiPrompt(txt,photo){return `You estimate nutrition for a food log. The user is a 40-year-old Indian man living in Australia (183 cm, 82 kg) who is cutting belly fat. Daily targets: about 1950 kcal and 130 g protein. He avoids fizzy drinks, has roti or rice at dinner but not both, and gets bloated in the evenings.
-Estimate the nutrition of ${photo?'the meal in the attached photo':'the food described below'}. Use typical Australian and Indian portion sizes unless amounts are given. Split it into separate items.
-Reply with only JSON in exactly this shape:
-{"items":[{"name":"Roti, 2 medium","kcal":240,"protein":7,"carbs":44,"fat":5,"fibre":6}],"note":"One short, practical tip for his plan, 20 words max","confidence":"high|medium|low"}
-All numbers are whole numbers. If it is not food, reply {"items":[],"note":"That doesn't look like food."}.
-${txt?'His description: '+txt:'No description given.'}`}
-const n0=v=>Math.max(0,Math.round(+v||0));
+const WHOLE=/roti|chapati|paratha|naan|piece|slice|egg|idli|dosa|biscuit|bar|scoop|can|bottle|cup/i;
+const normN=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function myList(){return Object.values(S.my||{}).sort((a,b)=>(b.at||0)-(a.at||0))}
+function aiPrompt(txt,photo,prev){const my=myList().slice(0,60).map(x=>`- ${x.name}: 1 ${x.unit} = ${x.g} g, ${x.kcal} kcal, P ${x.protein} g, C ${x.carbs} g, F ${x.fat} g, fibre ${x.fibre} g`).join('\n');
+return `You are a precise nutrition analyst for a personal food log. The user is a 40-year-old Indian man in Brisbane, Australia (183 cm, 82 kg) cutting belly fat. Targets: about 1950 kcal and 130 g protein a day.
+Work out the nutrition of ${photo?'the meal in the attached photo'+(txt?' together with his description':''):'the food he describes'} as accurately as possible.
+Method:
+1. Break it into separate components (for example roti, rice, dal, curry, cooking oil or ghee, raita, drink). Count units you can see in a photo, and judge size against the plate (about 26 cm), bowl and cutlery.
+2. Give each component a unit he would count (roti, piece, cup, bowl, katori, slice, ml or g) and its weight in grams per unit.
+3. Use reference data: the Indian Food Composition Tables (IFCT 2017) for Indian foods, Food Standards Australia New Zealand (AUSNUT) for Australian foods, USDA FoodData Central otherwise. When he names a chain, brand or packaged product (for example Guzman y Gomez, Subway, McDonald's Australia, Grill'd, Chobani, a protein bar), use that company's published nutrition for the Australian product.
+4. Restaurant and takeaway Indian food carries much more oil, butter and cream than home cooking. Account for it.
+5. When a food matches one of his saved portions below, use those exact values and the same unit.
+6. If one answer would change the total by more than about 10% and he hasn't said it, ask it. Ask at most 3 short questions, each with 2 to 4 short tap options. Never ask about something he already stated.${prev?' He has now answered your questions, so ask nothing more unless it is essential. Keep the quantities and grams from your previous estimate, because he may have corrected them; change only the nutrition his answers affect.':''}
+His saved portions:
+${my||'(none yet)'}
+Reply with only JSON in exactly this shape. Nutrition numbers are for ONE unit, and qty multiplies them. Use up to one decimal place.
+{"items":[{"name":"Roti","qty":2,"unit":"roti","g":40,"kcal":118,"protein":3.4,"carbs":21.5,"fat":2.4,"fibre":3.1,"src":"IFCT"}],"questions":[{"q":"How was the curry made?","options":["Home, little oil","Restaurant","Creamy or buttery"]}],"note":"One short, practical tip for his plan, 20 words max","confidence":"high|medium|low"}
+src is a short label: IFCT, AUSNUT, USDA, the brand's name, or Saved. If it is not food, reply {"items":[],"note":"That doesn't look like food."}.
+${txt?'His description: '+txt:'No description given.'}${prev?'\nYour previous estimate: '+JSON.stringify(prev.items)+'\nHis answers: '+prev.answers:''}`}
+const n0=v=>Math.max(0,Math.round(+v||0)),n1=v=>Math.max(0,Math.round((+v||0)*10)/10);
+const sc=x=>({kcal:x.kcal*x.qty,protein:x.protein*x.qty,carbs:x.carbs*x.qty,fat:x.fat*x.qty,fibre:x.fibre*x.qty});
+const fq=q=>String(Math.round(q*100)/100);
 async function shrink(file){try{const bm=await createImageBitmap(file),sc=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(b)})}catch(e){throw{code:'image_rejected'}}}
 const OAI_PREF=['gpt-6-sol','gpt-6.1-terra','gpt-6-luna','gpt-6.1-sol','gpt-5.6-sol','gpt-5.6-terra','gpt-5.6-luna','gpt-5.5','gpt-5','gpt-4.1-mini','gpt-4o-mini','gpt-4o'];
@@ -715,19 +735,22 @@ async function directAI(prompt,img,signal){if(isOAI())return openAI(prompt,img,s
  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:1500,messages:[{role:'user',content}]})})}catch(e){throw{code:signal.aborted?'cancelled':'upstream_error'}}
  if(r.status===401||r.status===403)throw{code:'bad_key'};if(r.status===429)throw{code:'rate_limited'};if(!r.ok)throw{code:'upstream_error'};
  const j=await r.json(),t=((j.content||[]).find(c=>c.type==='text')||{}).text||'',a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw{code:'invalid_json'};try{return JSON.parse(t.slice(a,b+1))}catch(e){throw{code:'invalid_json'}}}
-async function aiRun(){const txt=($('#aitxt')?.value||'').trim();if(!txt&&!AI.img){toast('Describe the meal or add a photo');return}
+async function aiRun(refine){const tb=$('#aitxt');if(tb&&!refine)AI.txt=tb.value.trim();const txt=AI.txt||'';if(!txt&&!AI.img){toast('Describe the meal or add a photo');return}
+ let prev=null;if(refine&&AI.res){const a=AI.res.questions.map((q,i)=>AI.ans[i]?q.q+' → '+AI.ans[i]:'').filter(Boolean);if(!a.length){toast('Tap an answer first');return}prev={items:AI.res.items.map(x=>({name:x.name,qty:x.qty,unit:x.unit,g:x.g})),answers:a.join('; ')}}
  if(!SAMPLE&&!KEY){toast('Add your API key first');return}
- AI.busy=true;AI.err='';AI.res=null;AI.ctl=new AbortController();renderAll();
- const opts={signal:AI.ctl.signal,modelTier:AI.img?'default':'quick'};if(AI.img)opts.images=[AI.img];
- try{const r=SAMPLE?await SAMPLE.json(aiPrompt(txt,!!AI.img),opts):await directAI(aiPrompt(txt,!!AI.img),AI.img,AI.ctl.signal);
-  const items=(Array.isArray(r&&r.items)?r.items:[]).slice(0,20).map(x=>({name:String(x&&x.name||'Food').slice(0,80),kcal:n0(x.kcal),protein:n0(x.protein),carbs:n0(x.carbs),fat:n0(x.fat),fibre:n0(x.fibre)}));
-  AI.slot=guessSlot();AI.res={items,note:String(r&&r.note||'').slice(0,160),conf:['high','medium','low'].includes(r&&r.confidence)?r.confidence:''};
+ const keep=AI.res;AI.busy=true;AI.err='';AI.res=null;AI.ctl=new AbortController();renderAll();
+ const opts={signal:AI.ctl.signal,modelTier:'default'};if(AI.img)opts.images=[AI.img];
+ try{const P=aiPrompt(txt,!!AI.img,prev),r=SAMPLE?await SAMPLE.json(P,opts):await directAI(P,AI.img,AI.ctl.signal);
+  const items=(Array.isArray(r&&r.items)?r.items:[]).slice(0,20).map(x=>({name:String(x&&x.name||'Food').slice(0,60),qty:Math.max(.25,+x.qty||1),unit:String(x.unit||'serve').slice(0,16),g:n0(x.g),kcal:n1(x.kcal),protein:n1(x.protein),carbs:n1(x.carbs),fat:n1(x.fat),fibre:n1(x.fibre),src:String(x.src||'').slice(0,24)}));
+  const questions=(Array.isArray(r&&r.questions)?r.questions:[]).slice(0,3).map(q=>({q:String(q&&q.q||'').slice(0,90),options:(Array.isArray(q&&q.options)?q.options:[]).slice(0,4).map(o=>String(o).slice(0,40))})).filter(q=>q.q&&q.options.length>1);
+  if(prev){const pq={};prev.items.forEach(x=>pq[normN(x.name)]=x);items.forEach(x=>{const o=pq[normN(x.name)];if(o&&o.unit===x.unit){x.qty=o.qty;if(o.g)x.g=o.g}})}
+  AI.ans={};if(!AI.slot||!refine)AI.slot=guessSlot();AI.res={items,questions,note:String(r&&r.note||'').slice(0,160),conf:['high','medium','low'].includes(r&&r.confidence)?r.confidence:'',refined:!!refine};
   if(!items.length)AI.err=AI.res.note||'Couldn’t find any food in that.';
- }catch(e){const c=e&&e.code;if(c!=='cancelled')AI.err=(AIERR[c]||'Something went wrong. Tap Work it out to try again.')+(e&&e.msg?' OpenAI says: “'+e.msg+'”':'');
+ }catch(e){const c=e&&e.code;if(refine&&keep&&!AI.res)AI.res=keep;if(c!=='cancelled')AI.err=(AIERR[c]||'Something went wrong. Tap Work it out to try again.')+(e&&e.msg?' OpenAI says: “'+e.msg+'”':'');
   if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(c)){SAMPLE=null;AI.err='Meal estimates are off because Claude access wasn’t allowed for this app.'}
   if(c==='images_unavailable')SIMG=false}
  finally{AI.busy=false;AI.ctl=null;renderAll()}}
-function aiTotals(items){return items.reduce((a,x)=>({kcal:a.kcal+x.kcal,protein:a.protein+x.protein,carbs:a.carbs+x.carbs,fat:a.fat+x.fat,fibre:a.fibre+x.fibre}),{kcal:0,protein:0,carbs:0,fat:0,fibre:0})}
+function aiTotals(items){const t=items.map(sc).reduce((a,x)=>({kcal:a.kcal+x.kcal,protein:a.protein+x.protein,carbs:a.carbs+x.carbs,fat:a.fat+x.fat,fibre:a.fibre+x.fibre}),{kcal:0,protein:0,carbs:0,fat:0,fibre:0});for(const k in t)t[k]=n0(t[k]);return t}
 const mbar=(lbl,v,t,u,col)=>`<div class="mb"><div class="mbh"><span>${lbl}</span><b>${v.toLocaleString()}<small> / ${t.toLocaleString()} ${u}</small></b></div><div class="mbt"><i style="width:${Math.min(100,v/t*100)}%;background:${col}"></i></div></div>`;
 function renderFuel(){
  const k=today(),p=prot(k),kc=sumF(k,'k'),cb=sumF(k,'c'),ft=sumF(k,'f'),log=(S.days[k]?.p)||[];
@@ -735,16 +758,21 @@ function renderFuel(){
  if(!SAMPLE&&!KEY)ai=AICHK?`<p class="cue">Inside Claude this works automatically. Here, add your own OpenAI or Anthropic API key to turn on meal estimates. It’s stored only on this phone and each estimate costs a fraction of a cent.</p>
   <div class="custom"><input class="akey" type="password" autocomplete="off" placeholder="sk-…" aria-label="API key"><button class="btn" data-act="key-save">Save</button></div><p class="mute" style="font-size:12px;margin:6px 0 0">Set a low monthly spend limit on the key.</p>`:`<p class="cue">Checking for Claude…</p>`;
  else{const T=AI.res&&AI.res.items.length?aiTotals(AI.res.items):null;
-  ai=`<textarea id="aitxt" rows="2" placeholder="e.g. 2 rotis, chicken curry and half a cup of rice" aria-label="Describe what you ate" ${AI.busy?'disabled':''}></textarea>
+  ai=`<textarea id="aitxt" rows="2" placeholder="e.g. 2 rotis, chicken curry and half a cup of rice" aria-label="Describe what you ate" ${AI.busy?'disabled':''}>${esc(AI.txt||'')}</textarea>
   ${AI.url?`<div class="aiimg"><img src="${AI.url}" alt="Your meal photo"><button class="x" data-act="ai-clear-img" aria-label="Remove photo">×</button></div>`:''}
   <div class="airow">${SIMG?`<label class="btn ghost cam">${CAM}<span>${AI.url?'Change photo':'Photo'}</span><input type="file" id="aiph" accept="image/*" hidden></label>`:''}<button class="btn" data-act="ai-go" ${AI.busy?'disabled':''}>${AI.busy?'Working…':'Work it out'}</button></div>
   ${AI.busy?`<div class="aiwait"><span class="spin"></span><span>Estimating calories and macros${AI.img?' from your photo':''}…</span><button class="lnk" data-act="ai-stop">Stop</button></div>`:''}
   ${AI.err?`<p class="aierr">${esc(AI.err)}</p>`:''}
   ${T?`<div class="aires"><div class="airt"><b>${T.kcal} kcal</b><span>Protein ${T.protein} g · carbs ${T.carbs} g · fat ${T.fat} g${T.fibre?' · fibre '+T.fibre+' g':''}</span></div>
-   ${AI.res.items.map((x,i)=>`<div class="li"><span>${esc(x.name)}<em>${x.kcal} kcal · ${x.protein} g protein</em></span><button class="x" data-act="ai-rm" data-i="${i}" aria-label="Remove ${esc(x.name)}">×</button></div>`).join('')}
+   ${AI.res.questions.length?`<div class="aiq"><b>Make it exact</b>${AI.res.questions.map((q,qi)=>`<p>${esc(q.q)}</p><div class="slots">${q.options.map(o=>`<button class="slot ${AI.ans[qi]===o?'on':''}" data-act="ai-ans" data-q="${qi}" data-o="${esc(o)}" aria-pressed="${AI.ans[qi]===o}">${esc(o)}</button>`).join('')}</div>`).join('')}
+    <button class="btn" style="margin-top:10px;width:100%" data-act="ai-refine" ${Object.keys(AI.ans).length?'':'disabled'}>Update estimate</button></div>`:''}
+   ${AI.res.items.map((x,i)=>{const t=sc(x);return `<div class="aiit"><div class="ait1"><b>${esc(x.name)}</b><span>${n0(t.kcal)} kcal</span><button class="x" data-act="ai-rm" data-i="${i}" aria-label="Remove ${esc(x.name)}">×</button></div>
+    <div class="ait2"><div class="step"><button data-act="ai-q" data-i="${i}" data-d="-1" aria-label="Less">−</button><span>${fq(x.qty)} ${esc(x.unit)}</span><button data-act="ai-q" data-i="${i}" data-d="1" aria-label="More">+</button></div>
+    ${x.g?`<label class="gin"><input type="number" inputmode="numeric" class="aig" data-i="${i}" value="${n0(x.g*x.qty)}" aria-label="Grams of ${esc(x.name)}"> g</label>`:''}</div>
+    <em>P ${n0(t.protein)} g · C ${n0(t.carbs)} g · F ${n0(t.fat)} g${x.src?' · '+esc(x.src):''}</em></div>`}).join('')}
    ${AI.res.note?`<p class="ainote">${esc(AI.res.note)}</p>`:''}
    <div class="slotrow"><span>Log as</span><div class="slots">${SLOTS.filter(([s])=>s!=='gym'||isGym(today())).map(([s,t])=>`<button class="slot ${AI.slot===s?'on':''}" data-act="ai-slot" data-s="${s}" aria-pressed="${AI.slot===s}">${t}</button>`).join('')}</div></div>
-   <p class="mute" style="font-size:12px;margin:6px 0 0">Estimates${AI.res.conf?' · '+esc(AI.res.conf)+' confidence':''}. Portions vary, so treat these as a guide.</p>
+   <p class="mute" style="font-size:12px;margin:8px 0 0">${AI.res.questions.length?'Answer the questions above, or fix the amounts, to make this exact.':'Based on '+([...new Set(AI.res.items.flatMap(x=>x.src.split(',')).map(s=>s.trim()).filter(Boolean))].join(', ')||'reference data')+'.'} Change an amount and it’s saved as your portion for next time.</p>
    <div class="airow"><button class="btn ghost" data-act="ai-discard">Discard</button><button class="btn" data-act="ai-add">Add to today</button></div></div>`:''}
   ${!SAMPLE&&KEY?`<p class="mute" style="font-size:12px;margin:10px 0 0">Using your ${isOAI()?'OpenAI':'Anthropic'} key. <button class="lnk" style="min-height:0;margin:0" data-act="key-del">Remove key</button></p>`:''}`}
  $('#v-fuel').innerHTML=`<h2 class="sec">Food <span class="cnt">${kc.toLocaleString()} kcal</span></h2>
@@ -753,6 +781,7 @@ function renderFuel(){
   <p class="cue" style="font-size:13px;margin:8px 0 0">Counts planned meals you’ve ticked plus anything you log.</p></div>
  <h2>Today’s log</h2>
  <div class="log">${log.length?log.map((x,i)=>`<div class="li"><span>${esc(x.n)}<em>${new Date(x.t).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}${x.k?' · '+n0(x.k)+' kcal':''}</em></span><span style="display:flex;align-items:center;gap:4px"><b>${n0(x.g)} g</b><button class="x" data-act="food-del" data-i="${i}" aria-label="Remove">×</button></span></div>`).reverse().join(''):'<p class="empty">Nothing logged yet.</p>'}</div>
+ ${myList().length?`<details class="card myp"><summary>My saved portions <span class="cnt">${myList().length}</span></summary><p class="cue" style="font-size:13px;margin:6px 0 8px">Used first when you log these foods again. Remove any that look wrong.</p>${myList().map(x=>`<div class="li"><span>${esc(x.name)}<em>1 ${esc(x.unit)}${x.g?' = '+x.g+' g':''} · ${n0(x.kcal)} kcal · P ${n0(x.protein)} g</em></span><button class="x" data-act="my-del" data-k="${esc(normN(x.name))}" aria-label="Remove ${esc(x.name)}">×</button></div>`).join('')}</details>`:''}
  <h2>Quick add</h2>
  <div class="chips">${FOODS.map((f,i)=>`<button class="chip" data-act="food" data-i="${i}"><b>+${f.g} g</b><span>${f.n}</span></button>`).join('')}</div>
  <div class="custom"><input id="cg" type="number" inputmode="numeric" min="1" max="200" placeholder="Other food: grams of protein" aria-label="Custom protein grams"><button class="btn" data-act="food-custom">Add</button></div>
@@ -941,7 +970,7 @@ function mergeState(a,b){const out=JSON.parse(JSON.stringify(a));for(const k in 
   x.m=Object.assign({},y.m||{},x.m||{});x.pf=Math.max(x.pf||0,y.pf||0);x.bl=x.bl||y.bl;if(y.hl&&(!x.hl||(y.hl.at||0)>(x.hl.at||0)))x.hl=y.hl}
  const st=new Set(out.sessions.map(s=>s.t));out.sessions=out.sessions.concat((b.sessions||[]).filter(s=>!st.has(s.t))).sort((p,q)=>p.t-q.t);
  const bd={};(out.body||[]).concat(b.body||[]).forEach(r=>{const o=bd[r.d]||{d:r.d};['waist','ev','weight'].forEach(f=>{if(r[f]!==''&&r[f]!=null&&r[f]!==0)o[f]=r[f]});bd[r.d]=o});out.body=Object.values(bd).sort((p,q)=>p.d<q.d?-1:1);
- for(const g in (b.gp||{}))if(b.gp[g])out.gp[g]=true;if(!out.cfg&&b.cfg)out.cfg=b.cfg;if(!out.live&&b.live)out.live=b.live;return out}
+ out.my=Object.assign({},out.my||{});for(const m in (b.my||{}))if(!out.my[m]||(b.my[m].at||0)>(out.my[m].at||0))out.my[m]=b.my[m];for(const g in (b.gp||{}))if(b.gp[g])out.gp[g]=true;if(!out.cfg&&b.cfg)out.cfg=b.cfg;if(!out.live&&b.live)out.live=b.live;return out}
 function importData(txt){let r;try{const a=txt.indexOf('{');r=JSON.parse(txt.slice(a))}catch(e){toast('That didn’t look like Shred data');return false}if(!r||r.v!==1){toast('That didn’t look like Shred data');return false}
  S=Object.assign(blank(),mergeState(S,Object.assign(blank(),r)));save();PASTE=null;renderAll();const n=Object.keys(r.days||{}).length;toast('Imported '+n+' day'+(n===1?'':'s')+' and '+(r.sessions||[]).length+' workout'+((r.sessions||[]).length===1?'':'s'));return true}
 function parseHealth(txt){const o={};String(txt).replace(/(steps|active|weight)\s*=\s*([\d.,]+)/gi,(_,k,v)=>{o[k.toLowerCase()]=parseFloat(v.replace(/,/g,''))});
@@ -995,11 +1024,17 @@ document.addEventListener('click',e=>{
   case 'ai-stop':if(AI.ctl)AI.ctl.abort();break;
   case 'ai-clear-img':if(AI.url)URL.revokeObjectURL(AI.url);AI.img=null;AI.url='';renderAll();break;
   case 'ai-rm':if(AI.res){AI.res.items.splice(i,1);if(!AI.res.items.length)AI.res=null}renderAll();break;
-  case 'ai-discard':AI.res=null;AI.err='';renderAll();break;
+  case 'ai-discard':AI.res=null;AI.err='';AI.txt='';renderAll();break;
+  case 'ai-ans':{const q=+el.dataset.q;AI.ans[q]=AI.ans[q]===el.dataset.o?undefined:el.dataset.o;if(AI.ans[q]===undefined)delete AI.ans[q];renderAll();break}
+  case 'ai-refine':aiRun(true);break;
+  case 'ai-q':{const x=AI.res&&AI.res.items[i];if(!x)break;const whole=WHOLE.test(x.unit),st=x.qty<1||(x.qty<=1&&+el.dataset.d<0)?(whole?.5:.25):whole?1:.5;x.qty=Math.max(.25,Math.round((x.qty+st*(+el.dataset.d))*4)/4);renderAll();break}
+  case 'my-del':{const k=el.dataset.k;if(S.my&&S.my[k]){delete S.my[k];save();renderAll()}break}
   case 'ai-slot':AI.slot=el.dataset.s;renderAll();break;
   case 'ai-add':{if(!AI.res)break;const k=today(),before=prot(k),d=day(k),t0=Date.now(),sl=AI.slot&&AI.slot!=='other'?AI.slot:'';
    if(sl){d.m=d.m||{};d.p=d.p.filter(x=>x.m!==sl);d.m[sl]={o:-1,done:true,custom:AI.res.items.map(x=>x.name).join(', ').slice(0,90)}}
-   AI.res.items.forEach((x,j)=>d.p.push(Object.assign({n:x.name,g:x.protein,k:x.kcal,c:x.carbs,f:x.fat,fb:x.fibre,t:t0+j,ai:1},sl?{m:sl}:{})));
+   AI.res.items.forEach((x,j)=>{const t=sc(x);d.p.push(Object.assign({n:x.name+' · '+fq(x.qty)+' '+x.unit+(x.g?' ('+n0(x.g*x.qty)+' g)':''),g:n0(t.protein),k:n0(t.kcal),c:n0(t.carbs),f:n0(t.fat),fb:n0(t.fibre),t:t0+j,ai:1},sl?{m:sl}:{}));
+    S.my=S.my||{};const m=WHOLE.test(x.unit)||x.qty===1?1:x.qty,r1=v=>Math.round(v*m*10)/10;S.my[normN(x.name)]={name:x.name,unit:x.unit,g:Math.round(x.g*m),kcal:r1(x.kcal),protein:r1(x.protein),carbs:r1(x.carbs),fat:r1(x.fat),fibre:r1(x.fibre),at:t0}});
+   {const ks=myList().slice(80).map(x=>normN(x.name));ks.forEach(k=>delete S.my[k])}AI.txt='';
    const tk=aiTotals(AI.res.items).kcal;AI.res=null;if(AI.url)URL.revokeObjectURL(AI.url);AI.img=null;AI.url='';const ta=$('#aitxt');if(ta)ta.value='';save();renderAll();
    if(before<PROTEIN&&prot(k)>=PROTEIN){confetti(80);toast('Logged · protein target hit')}else toast('Logged '+tk+' kcal'+(sl?' as '+SLOTS.find(s=>s[0]===sl)[1].toLowerCase():''));AI.slot='';break}
   case 'meal-done':{const st=mst(today(),k),o=st.o<0?0:st.o,before=mealsFor(today()).filter(m=>mst(today(),m.k).done).length;setMeal(k,o,!st.done);save();popId='m'+k;renderAll();
@@ -1054,8 +1089,8 @@ document.addEventListener('click',e=>{
   case 'bk-restore':{try{const r=JSON.parse($('#bk').value);if(!r||r.v!==1)throw 0;S=Object.assign(blank(),r);save();renderAll();toast('Backup restored')}catch(err){toast('That backup didn’t look right')}break}
  }
 });
-document.addEventListener('input',e=>{if(e.target.id==='fzkg'&&S.live)setKg(e.target.value.trim())});
-document.addEventListener('change',e=>{if(e.target.id==='oaim'){const v=e.target.value.trim();if(v){OAM=v;try{localStorage.setItem('shred-oai-model',v)}catch(x){}toast('Model saved')}return}const ck=e.target.dataset&&e.target.dataset.cfg;if(ck){let v=e.target.value;if(e.target.type==='number'){v=+v;if(!(v>0)){renderAll();return}}if(e.target.type==='text'&&!v.trim()){renderAll();return}S.cfg=Object.assign(S.cfg||{},{[ck]:v});if(ck==='rest')S.rest=+v;save();renderAll();toast('Saved');return}if(e.target.id==='aiph'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];if(AI.url)URL.revokeObjectURL(AI.url);AI.img=f;AI.url=URL.createObjectURL(f);AI.err='';AI.res=null;if(TAB!=='food')tab('food');renderAll()}});
+document.addEventListener('input',e=>{if(e.target.id==='aitxt'){AI.txt=e.target.value;return}if(e.target.id==='fzkg'&&S.live)setKg(e.target.value.trim())});
+document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('aig')){const x=AI.res&&AI.res.items[+e.target.dataset.i],v=+e.target.value;if(x&&x.g&&v>0){x.qty=Math.round(v/x.g*100)/100}renderAll();return}if(e.target.id==='oaim'){const v=e.target.value.trim();if(v){OAM=v;try{localStorage.setItem('shred-oai-model',v)}catch(x){}toast('Model saved')}return}const ck=e.target.dataset&&e.target.dataset.cfg;if(ck){let v=e.target.value;if(e.target.type==='number'){v=+v;if(!(v>0)){renderAll();return}}if(e.target.type==='text'&&!v.trim()){renderAll();return}S.cfg=Object.assign(S.cfg||{},{[ck]:v});if(ck==='rest')S.rest=+v;save();renderAll();toast('Saved');return}if(e.target.id==='aiph'&&e.target.files&&e.target.files[0]){const f=e.target.files[0];if(AI.url)URL.revokeObjectURL(AI.url);AI.img=f;AI.url=URL.createObjectURL(f);AI.err='';AI.res=null;if(TAB!=='food')tab('food');renderAll()}});
 addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(t&&t!==TAB&&document.getElementById('t-'+t))tab(t)});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#pf').hidden)closePF();else if(F.open)closeFocus()});
 let sx=null;$('#focus').addEventListener('touchstart',e=>{sx=e.target.closest('.hero')?e.touches[0].clientX:null},{passive:true});
