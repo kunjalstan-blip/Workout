@@ -879,7 +879,7 @@ function renderSettings(){const c=CFG(),off=S.remOff||{},hl=(S.days[today()]||{}
    <div class="airow"><button class="btn" data-act="gh-sync" ${GH.busy?'disabled':''}>${GH.busy?'Syncing…':'Sync now'}</button><button class="btn ghost" data-act="gh-off">Disconnect</button></div>`:
   `<p class="cue" style="margin:0 0 8px">Keep your data in a private GitHub repo so every phone, tablet or laptop that opens the app shows the same thing.</p>
    <ol class="steps"><li>On GitHub, create a new <b>private</b> repository called <b>shred-data</b> (no files needed).</li>
-   <li>Go to GitHub Settings → Developer settings → <b>Fine-grained tokens</b> → Generate new token. Name it “Shred”. Under Repository access choose <b>Only select repositories</b> → shred-data. Under Permissions → Repository, set <b>Contents</b> to <b>Read and write</b>. Generate it and copy it.</li>
+   <li>Open <a href="https://github.com/settings/personal-access-tokens/new?name=Shred+sync&description=Shred+app+data+sync&target_name=kunjalstan-blip&expires_in=365&contents=write" target="_blank" rel="noopener">this pre-filled token page</a>. Under <b>Repository access</b> choose <b>Only select repositories</b> and pick <b>shred-data</b>. Check Permissions shows <b>Contents: Read and write</b> (if not, tap <b>Add permissions</b>, search “Contents”, set Read and write). Tap Generate token and copy it.</li>
    <li>Paste it below and tap Connect. Do the same once on each device.</li></ol>
    ${GH.err?`<p class="aierr" style="margin:0 0 8px">${esc(GH.err)}</p>`:''}
    <label class="sf" style="border-top:0"><span>Repo</span><input id="ghrepo" type="text" value="${esc(GH.repo)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
