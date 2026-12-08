@@ -281,6 +281,7 @@ body.fzon .tabs{display:none}
 .sg textarea{width:100%;margin-top:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;font-family:inherit;font-size:16px}
 .hlbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:10px;background:var(--panel);border-radius:18px;padding:12px;text-align:left}.hlbar b{display:block;font-size:17px}.hlbar small{font-size:12px}.hlbar>b{grid-column:1/-1;text-align:center;color:var(--or)}
 .steps{padding-left:20px;margin:6px 0 10px}.steps li{margin:6px 0;font-size:14px}
+.empty1{border:2px solid var(--or)}
 /* Tabs, toast, confetti */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .tabs div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px;margin:0 auto}
@@ -484,6 +485,7 @@ function renderToday(){
  let streak=0;{const c=new Date(mid);if(ticks(k)<TOT-1)c.setDate(c.getDate()-1);while(ticks(key(c))>=TOT-1){streak++;c.setDate(c.getDate()-1)}}
  $('#v-today').innerHTML=`
  <h1>${greet}, ${esc(CFG().name)}</h1>
+ ${IS_APP&&!Object.keys(S.days).some(x=>(S.days[x].p||[]).length||Object.values(S.days[x].h||{}).some(Boolean))&&!S.sessions.length&&!S.body.length?`<div class="card empty1"><h3>No data on this device yet</h3><p class="cue">This app keeps its own data, separate from the Claude version. To bring yours in: in the Claude version go to Settings → <b>Copy all my data</b>, then come back and tap the button below.</p><div class="airow"><button class="btn" data-act="data-paste">Paste my data</button><button class="btn ghost" data-act="go-sync">Set up sync</button></div></div>`:''}
  ${remBanner()}
  <div class="pass">
   <div class="pass-main">
@@ -935,7 +937,8 @@ document.addEventListener('click',e=>{
   case 'health-send':{const k=today(),bw=S.body.find(x=>x.d===k),t=['SHREDLOG',sumF(k,'k'),prot(k),sumF(k,'c'),sumF(k,'f'),bw&&bw.waist?bw.waist:0].join(',');
    try{navigator.clipboard.writeText(t)}catch(e){}location.href='shortcuts://run-shortcut?name='+encodeURIComponent('Shred Log');break}
   case 'data-copy':{const t='SHREDDATA '+JSON.stringify(S);navigator.clipboard.writeText(t).then(()=>toast('All your data is copied. Now paste it in the other app'),()=>{PASTE='data';renderAll();setTimeout(()=>{const a=$('#dpaste');if(a){a.value=t;a.select()}},50);toast('Select all and copy the text below')});break}
-  case 'data-paste':if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(t=>{if(!importData(t)){PASTE='data';renderAll()}},()=>{PASTE='data';renderAll()})}else{PASTE='data';renderAll()}break;
+  case 'go-sync':tab('settings');setTimeout(()=>{const c=$('#synccard');if(c)c.scrollIntoView({block:'start'})},60);break;
+  case 'data-paste':{const fb=()=>{PASTE='data';renderAll();tab('settings');setTimeout(()=>{const a=$('#dpaste');if(a){a.scrollIntoView({block:'center'});a.focus()}},80)};if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(t=>{if(!importData(t))fb()},fb)}else fb();break}
   case 'data-paste-manual':importData(($('#dpaste')||{}).value||'');break;
   case 'gh-connect':{const repo=($('#ghrepo').value||'').trim(),tok=($('#ghtok').value||'').trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo.replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''))){toast('Repo should look like name/shred-data');break}if(!/^(github_pat_|ghp_)/.test(tok)){toast('That doesn’t look like a GitHub token');break}el.disabled=true;el.textContent='Connecting…';ghConnect(repo,tok);break}
   case 'gh-sync':ghSync();renderSettings();break;
