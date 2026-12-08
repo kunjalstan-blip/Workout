@@ -282,6 +282,9 @@ body.fzon .tabs{display:none}
 .hlbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:10px;background:var(--panel);border-radius:18px;padding:12px;text-align:left}.hlbar b{display:block;font-size:17px}.hlbar small{font-size:12px}.hlbar>b{grid-column:1/-1;text-align:center;color:var(--or)}
 .steps{padding-left:20px;margin:6px 0 10px}.steps li{margin:6px 0;font-size:14px}
 .empty1{border:2px solid var(--or)}
+.linkbox{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;text-align:center}.qrbox{background:#fff;border-radius:16px;padding:10px;width:min(78vw,280px);margin:10px auto 0;aspect-ratio:1;display:grid;place-items:center;color:#16171a;font-size:13px}.qrbox img{width:100%;height:auto;image-rendering:pixelated;display:block}
+.scanov{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}.scanov[hidden]{display:none}
+.scanov video{width:100%;max-width:520px;max-height:60vh;object-fit:cover;border-radius:20px}.scanframe{position:absolute;width:min(60vw,260px);aspect-ratio:1;border:3px solid #ff5b1f;border-radius:24px;pointer-events:none;top:calc(50% - min(30vw,130px) - 40px)}.scanov p{color:#fff;text-align:center;margin:0}
 /* Tabs, toast, confetti */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .tabs div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px;margin:0 auto}
@@ -312,6 +315,7 @@ body.fzon .tabs{display:none}
 
 <div id="focus" class="focus" hidden role="dialog" aria-label="Workout mode"></div>
 <div id="pf" class="focus pf" hidden role="dialog" aria-label="Pelvic floor trainer"></div>
+<div id="scanov" class="scanov" hidden><video id="scanv" playsinline muted></video><div class="scanframe"></div><p id="scanmsg">Starting camera…</p><button class="btn" data-act="scan-stop">Cancel</button></div>
 <div id="sheet" class="sheet" role="dialog" aria-label="Rest timer">
   <div class="grab"></div><h3>Rest</h3>
   <div class="rest-ring"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="84" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="rc" cx="95" cy="95" r="84" fill="none" stroke="var(--or)" stroke-width="12" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="0"/></svg><div id="rt">75</div></div>
@@ -850,10 +854,26 @@ async function ghConnect(repo,token){GH.repo=repo.replace(/^https?:\/\/github\.c
  if(r.status===404){GH.err='Repo not found. Create a private repo called '+GH.repo.split('/')[1]+' and give the token access to it.';GH.token='';renderSettings();return}
  const j=await r.json().catch(()=>({}));if(j.private===false){GH.err='That repo is public, so anyone could read your health data. Make it private first.';GH.token='';renderSettings();return}
  GH.at=0;GH.sha='';ghKeep();toast('Connected to GitHub');await ghSync()}
+/* Device linking: a QR code carries repo + token to the next device */
+let LINKSHOW=false,SCAN=null;
+const b64u=s=>b64e(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),ub64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return b64d(s)};
+const linkUrl=()=>location.origin+location.pathname+'#link='+b64u(JSON.stringify({r:GH.repo,t:GH.token}));
+function readLink(txt){const m=String(txt||'').match(/#link=([A-Za-z0-9_-]+)/);if(!m)return null;try{const o=JSON.parse(ub64u(m[1]));return o&&o.r&&o.t?o:null}catch(e){return null}}
+function loadScript(src){return new Promise((res,rej)=>{const ex=document.querySelector('script[src="'+src+'"]');if(ex&&ex.dataset.ok)return res();const s=ex||document.createElement('script');s.src=src;s.onload=()=>{s.dataset.ok=1;res()};s.onerror=rej;if(!ex)document.head.append(s)})}
+async function showQR(){const box=$('#qrbox');if(!box)return;try{await loadScript('lib/qrcode.js');const q=qrcode(0,'M');q.addData(linkUrl());q.make();box.innerHTML=q.createImgTag(5,8);const im=box.querySelector('img');if(im){im.alt='Link code';im.removeAttribute('width');im.removeAttribute('height')}}catch(e){box.textContent='Couldn’t draw the code. Use Copy link instead.'}}
+async function startScan(){const ov=$('#scanov');ov.hidden=false;$('#scanmsg').textContent='Starting camera…';
+ try{await loadScript('lib/jsQR.js');
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}),v=$('#scanv');v.srcObject=st;await v.play();SCAN={st,raf:0};$('#scanmsg').textContent='Point at the code on your other device';
+  const c=document.createElement('canvas'),cx2=c.getContext('2d',{willReadFrequently:true});
+  const tick=()=>{if(!SCAN)return;if(v.readyState>=2){const sc=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*sc);c.height=Math.round(v.videoHeight*sc);cx2.drawImage(v,0,0,c.width,c.height);
+    const code=jsQR(cx2.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});const lk=code&&readLink(code.data);
+    if(lk){stopScan();toast('Code found. Connecting…');ghConnect(lk.r,lk.t);return}}SCAN.raf=requestAnimationFrame(tick)};tick()}
+ catch(e){$('#scanmsg').textContent='Camera not available. Allow camera access for this app, or use Paste link instead.'}}
+function stopScan(){if(SCAN){cancelAnimationFrame(SCAN.raf);SCAN.st.getTracks().forEach(t=>t.stop());SCAN=null}const ov=$('#scanov');if(ov)ov.hidden=true}
 const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 let HP=false,PASTE=null,RESETARM=0;
 const fld=(k,l,type,extra)=>{const v=CFG()[k];return `<label class="sf"><span>${l}</span><input data-cfg="${k}" type="${type}" value="${esc(v)}" ${extra||''}></label>`};
-function renderSettings(){const c=CFG(),off=S.remOff||{},hl=(S.days[today()]||{}).hl;
+function renderSettings(){setTimeout(()=>{if(LINKSHOW&&$('#qrbox')&&!$('#qrbox img'))showQR()},0);const c=CFG(),off=S.remOff||{},hl=(S.days[today()]||{}).hl;
  $('#v-settings').innerHTML=`<h2 class="sec">Settings</h2>
  <div class="card sg"><h3>You</h3>${fld('name','Name','text','autocomplete="given-name"')}${fld('goalLabel','Goal name','text')}${fld('goalDate','Goal date','date')}${fld('waistTarget','Waist target (cm)','number','inputmode="decimal"')}</div>
  <div class="card sg"><h3>Daily targets</h3>${fld('kcal','Calories (kcal)','number','inputmode="numeric"')}${fld('protein','Protein (g)','number','inputmode="numeric"')}${fld('carbs','Carbs (g)','number','inputmode="numeric"')}${fld('fat','Fat (g)','number','inputmode="numeric"')}${fld('steps','Steps','number','inputmode="numeric"')}</div>
@@ -887,15 +907,21 @@ function renderSettings(){const c=CFG(),off=S.remOff||{},hl=(S.days[today()]||{}
   ${!IS_APP?`<p class="cue" style="margin:0">Here in Claude, your data already syncs through your Claude account. Cross-device sync for the iPhone app is set up in that app’s Settings.</p>`:
   ghOn()?`<p class="cue" style="margin:0 0 8px">Connected to <b>${esc(GH.repo)}</b> (private). Last synced ${ago(GH.at)}. Every change is saved there a few seconds later, and other devices pick it up when opened.</p>
    ${GH.err?`<p class="aierr" style="margin:0 0 8px">${esc(GH.err)}</p>`:''}
-   <div class="airow"><button class="btn" data-act="gh-sync" ${GH.busy?'disabled':''}>${GH.busy?'Syncing…':'Sync now'}</button><button class="btn ghost" data-act="gh-off">Disconnect</button></div>`:
+   <div class="airow"><button class="btn" data-act="gh-sync" ${GH.busy?'disabled':''}>${GH.busy?'Syncing…':'Sync now'}</button><button class="btn ghost" data-act="gh-off">Disconnect</button></div>
+   ${LINKSHOW?`<div class="linkbox"><h3>Link another device</h3><p class="cue">On the other device, open Shred → Settings → <b>Scan code</b> and point it here. You can also scan this with the iPhone Camera.</p><div id="qrbox" class="qrbox">Drawing code…</div>
+    <div class="airow"><button class="btn ghost" data-act="gh-copylink">Copy link</button><button class="btn ghost" data-act="gh-hidelink">Hide code</button></div>
+    <p class="mute" style="font-size:12px;margin:8px 0 0">This code works like a password for your data. Don’t screenshot or share it.</p></div>`:`<button class="btn wide" style="margin-top:10px" data-act="gh-showlink">Link another device</button>`}`:
   `<p class="cue" style="margin:0 0 8px">Keep your data in a private GitHub repo so every phone, tablet or laptop that opens the app shows the same thing.</p>
+   ${GH.err?`<p class="aierr" style="margin:0 0 8px">${esc(GH.err)}</p>`:''}
+   <p class="cue" style="margin:0 0 8px"><b>Already set up on another device?</b> Open Settings there, tap <b>Link another device</b>, then scan its code here.</p>
+   <div class="airow"><button class="btn" data-act="gh-scan">Scan code</button><button class="btn ghost" data-act="gh-pastelink">Paste link</button></div>
+   <details class="howto" ${GH.repo&&!GH.err?'':''}><summary>First device? Set up with a token</summary>
    <ol class="steps"><li>On GitHub, create a new <b>private</b> repository called <b>shred-data</b> (no files needed).</li>
    <li>Open <a href="https://github.com/settings/personal-access-tokens/new?name=Shred+sync&description=Shred+app+data+sync&target_name=kunjalstan-blip&expires_in=365&contents=write" target="_blank" rel="noopener">this pre-filled token page</a>. Under <b>Repository access</b> choose <b>Only select repositories</b> and pick <b>shred-data</b>. Check Permissions shows <b>Contents: Read and write</b> (if not, tap <b>Add permissions</b>, search “Contents”, set Read and write). Tap Generate token and copy it.</li>
-   <li>Paste it below and tap Connect. Do the same once on each device.</li></ol>
-   ${GH.err?`<p class="aierr" style="margin:0 0 8px">${esc(GH.err)}</p>`:''}
+   <li>Paste it below and tap Connect. Other devices can then link by scanning a code, with no token needed.</li></ol>
    <label class="sf" style="border-top:0"><span>Repo</span><input id="ghrepo" type="text" value="${esc(GH.repo)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
    <div class="custom"><input id="ghtok" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub token"><button class="btn" data-act="gh-connect">Connect</button></div>
-   <p class="mute" style="font-size:12px;margin:6px 0 0">The token stays on this device and can only touch that one repo. Your data sits in your private repo as a plain file, readable by you and GitHub.</p>`}</div>
+   <p class="mute" style="font-size:12px;margin:6px 0 0">The token stays on this device and can only touch that one repo. Your data sits in your private repo as a plain file, readable by you and GitHub.</p></details>`}</div>
  <div class="card sg"><h3>Move your data</h3><p class="cue" style="margin:0 0 8px">To bring what you logged in the Claude version into this app: in the Claude version, tap <b>Copy all my data</b>. Then here, tap <b>Paste my data</b>. Both sets are merged, nothing is overwritten.</p>
   <div class="airow"><button class="btn ghost" data-act="data-copy">Copy all my data</button><button class="btn" data-act="data-paste">Paste my data</button></div>
   ${PASTE==='data'?`<textarea id="dpaste" rows="3" placeholder="Long-press and Paste"></textarea><button class="btn wide" style="margin-top:8px" data-act="data-paste-manual">Import</button>`:''}
@@ -942,6 +968,12 @@ document.addEventListener('click',e=>{
   case 'data-paste-manual':importData(($('#dpaste')||{}).value||'');break;
   case 'gh-connect':{const repo=($('#ghrepo').value||'').trim(),tok=($('#ghtok').value||'').trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo.replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''))){toast('Repo should look like name/shred-data');break}if(!/^(github_pat_|ghp_)/.test(tok)){toast('That doesn’t look like a GitHub token');break}el.disabled=true;el.textContent='Connecting…';ghConnect(repo,tok);break}
   case 'gh-sync':ghSync();renderSettings();break;
+  case 'gh-showlink':LINKSHOW=true;renderSettings();showQR();break;
+  case 'gh-hidelink':LINKSHOW=false;renderSettings();break;
+  case 'gh-copylink':navigator.clipboard.writeText(linkUrl()).then(()=>toast('Link copied. Open it on the other device'),()=>toast('Copy blocked'));break;
+  case 'gh-scan':startScan();break;
+  case 'scan-stop':stopScan();break;
+  case 'gh-pastelink':{const go=t=>{const lk=readLink(t);if(lk){toast('Connecting…');ghConnect(lk.r,lk.t)}else toast('No Shred link on the clipboard. Copy it on the other device first')};if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(go,()=>toast('Paste blocked. Scan the code instead'));else toast('Paste not available here. Scan the code instead');break}
   case 'gh-off':GH.token='';GH.sha='';GH.at=0;GH.err='';ghKeep();status('On this phone');renderAll();toast('Disconnected. Your data stays on this device');break;
   case 'data-reset':if(!RESETARM){RESETARM=1;renderAll();setTimeout(()=>{RESETARM=0;renderAll()},3000);break}RESETARM=0;S=blank();save();renderAll();toast('Everything on this device was erased');break;
   case 'key-save':{const ki=el.closest('.custom')?.querySelector('input'),v=((ki&&ki.value)||'').replace(/\s+/g,'');if(!/^sk-/.test(v)){toast('That doesn’t look like an API key');break}KEY=v;try{localStorage.setItem('shred-key',v)}catch(e){}SIMG=true;KEYMSG='';renderAll();toast('Key saved on this phone ('+(v.startsWith('sk-ant-')?'Anthropic':'OpenAI')+')');if(isOAI())testOAI();break}
@@ -1019,11 +1051,11 @@ addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(t&&t!==TAB&
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#pf').hidden)closePF();else if(F.open)closeFocus()});
 let sx=null;$('#focus').addEventListener('touchstart',e=>{sx=e.target.closest('.hero')?e.touches[0].clientX:null},{passive:true});
 $('#focus').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){const b=document.querySelector(`#focus [data-act=fz-go][data-d="${dx<0?1:-1}"]`);if(b)b.click()}});
-document.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open)$('#bk').value=JSON.stringify(S)},true);
+
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderAll();if(ghOn())ghSync()}else if(ghOn()&&(S.updated||0)>(GH.at||0)){clearTimeout(ghT);ghSync()}});
 
 if(IS_APP&&location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-if(ghOn())setTimeout(()=>ghSync(),300);
+{const lk=readLink(location.hash);if(lk&&IS_APP){try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(()=>{tab('settings');ghConnect(lk.r,lk.t)},200)}else if(ghOn())setTimeout(()=>ghSync(),300)}
 renderAll();tab(location.hash.slice(1)||'home');setTimeout(()=>document.body.classList.remove('intro'),1600);
 (async()=>{try{if(!window.claude||typeof claude.use!=='function')return;const s=await claude.use('sample');if(!s)return;SAMPLE=s;const l=await s.limits().catch(()=>null);SIMG=!!(l&&l.images)}catch(e){}finally{AICHK=true;if(!SAMPLE&&KEY)SIMG=true;renderAll()}})();
 function sig(){return dueRems().map(r=>r.id).join(',')}
