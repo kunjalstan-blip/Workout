@@ -96,7 +96,7 @@ small,.mute{color:var(--mute);font-size:13px}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border-radius:999px;padding:4px;gap:4px;margin-top:4px}
 .seg button{min-height:42px;border-radius:999px;font-weight:700;color:var(--mute)}
 .seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.14)}.seg button:disabled{opacity:.4}
-.seg5{grid-template-columns:repeat(5,minmax(0,1fr))}.seg5 button{font-size:14px;padding:0 2px}
+.seg5{grid-template-columns:repeat(3,minmax(0,1fr))}.seg5 button{font-size:14px;padding:0 2px}
 .seg.sm{display:inline-grid;grid-template-columns:repeat(3,auto)}.seg.sm button{padding:0 14px;min-height:36px;font-size:14px}
 .sub{color:var(--mute);font-size:14px;margin:10px 2px 0}
 .ex{background:var(--panel);border-radius:22px;padding:16px;margin-top:12px}
@@ -350,7 +350,7 @@ const parseKey=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c
 const today=()=>key(new Date());
 const fmt=(d,o)=>d.toLocaleDateString('en-AU',o);
 let TRIP=new Date(2027,0,4),PROTEIN=160,TARGET=90;const START=new Date(2026,11,7),WEEK2=new Date(2026,11,14),LS='shred-jan4-v1';
-const DEF={gymStart:'2026-12-09',name:'Kunjal',goalDate:'2027-01-04',goalLabel:'Goal',kcal:1950,protein:160,carbs:180,fat:65,waistTarget:90,gymDays:[1,2,3,4,5],gymTime:'17:15',rest:75,cardio:15,pf1:'12:45',pf2:'21:00',eve:'21:00',steps:10000};
+const DEF={gymStart:'2026-12-09',name:'Kunjal',goalDate:'2027-01-04',goalLabel:'Goal',kcal:1950,protein:160,carbs:180,fat:65,waistTarget:90,gymDays:[1,3,5],gymTime:'17:15',rest:75,cardio:15,pf1:'12:45',pf2:'21:00',eve:'21:00',steps:10000};
 const CFG=()=>Object.assign({},DEF,S.cfg||{});
 const hm=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return(a||0)+(b||0)/60},fmtT=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return((a%12)||12)+':'+pad(b||0)+(a<12?' am':' pm')};
 const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
@@ -425,13 +425,13 @@ const PLAY='<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9.5"/
 const frames=ex=>ex.sw===2?[1,1]:ex.sw?[1,0]:[0,1],src=(ex,i)=>'ex/'+ex.img+'_'+i+'.jpg';
 const HOME={cp:'pu',pd:'ipu',sp:'wbp',tp:'dip',lpd:'sup',fp:'pw',cr:'trow',bc:'bcurl',lp:'sq',lc:'hbr',su:'ssu',pl:'pl',idp:'dpu',dbr:'brow',hc:'bham',cc:'cru',gs:'bsq',le:'ssq',ht:'gbr',db:'db',cur:'dur',ote:'dip',hkr:'rcr',bex:'sup',llc:'hbr'};
 const W={
- push:{name:'Upper A',day:'Day 1',sub:'Upper chest, back width',ss:[['idp','lpd'],['pd','cr']]},
- pull:{name:'Legs A',day:'Day 2',sub:'Legs, side shoulders, abs',ss:[['lp','cur'],['lc','cc']]},
- legs:{name:'Arms',day:'Day 3',sub:'Biceps, triceps',ss:[['bc','tp'],['hc','ote']]},
- upper:{name:'Upper B',day:'Day 4',sub:'Chest, back, shoulders',ss:[['cp','dbr'],['sp','fp']]},
- lower:{name:'Legs B',day:'Day 5',sub:'Legs, hamstrings, side shoulders, abs',ss:[['gs','llc'],['cur','hkr']]}};
+ push:{name:'Upper A',day:'Day 1',sub:'Upper chest, back width, side shoulders, biceps',ss:[['idp','lpd'],['cur','bc']]},
+ pull:{name:'Legs',day:'Day 2',sub:'Legs, hamstrings, abs',ss:[['lp','llc'],['gs','hkr']]},
+ legs:{name:'Upper B',day:'Day 3',sub:'Chest, back, side shoulders, triceps',ss:[['cp','cr'],['cur','tp']]},
+ upper:{name:'Upper (old)',day:'',sub:'Chest, back, shoulders',ss:[['cp','dbr'],['sp','fp']]},
+ lower:{name:'Legs (old)',day:'',sub:'Legs, hamstrings, side shoulders, abs',ss:[['gs','llc'],['cur','hkr']]}};
 let CARDIO_MIN=15;const CARDIO={gym:{n:'Incline treadmill walk',img:'Walking_Treadmill',cue:'Incline 6–10%, about 5–6 km/h. Breathing hard, but you can still talk in short sentences.'},home:{n:'Brisk walk outside',img:'Trail_Running_Walking',cue:'Fast enough that talking takes effort. Hills or stairs make it harder.'}};
-const ORDER=['push','pull','legs','upper','lower'],LEG={A:'Workout A',B:'Workout B'};let SETS=4;const gymStart=()=>parseKey(CFG().gymStart||'2026-12-09');
+const ORDER=['push','pull','legs'],LEG={A:'Workout A',B:'Workout B'};let SETS=4;const gymStart=()=>parseKey(CFG().gymStart||'2026-12-09');
 const wName=w=>W[w]?W[w].name:(LEG[w]||'Workout');
 function plan(w,mode){const out=[];W[w].ss.forEach((pair,si)=>pair.forEach((k,j)=>{const id=mode==='home'?HOME[k]:k;out.push(Object.assign({k:id,ss:si+1,first:j===0},LIB[id]))}));return out}
 function seqOf(pl){const out=[];[1,2].forEach(g=>{const grp=pl.filter(e=>e.ss===g);for(let s=0;s<SETS;s++)grp.forEach(e=>out.push([e.k,s]))});return out}
@@ -451,6 +451,7 @@ const blank=()=>({v:1,updated:0,days:{},sessions:[],body:[],gp:{},live:null,rest
 function load(){try{const r=JSON.parse(localStorage.getItem(LS));if(r&&r.v===1)return Object.assign(blank(),r)}catch(e){}return blank()}
 const WD=d=>d.toLocaleDateString('en-AU',{weekday:'long'}),WDs=d=>d.toLocaleDateString('en-AU',{weekday:'short'});
 let S=load();{const L=S.live;if(L&&!L.mode)L.mode='gym';if(L&&(!W[L.w]||!plan(L.w,L.mode).every(e=>L.sets&&L.sets[e.k]&&L.sets[e.k].length)))S.live=null}
+if(!S.mig3){if(S.cfg&&Array.isArray(S.cfg.gymDays)&&S.cfg.gymDays.join()==='1,2,3,4,5')S.cfg.gymDays=[1,3,5];S.mig3=1}
 if(!S.mig2){if(S.cfg){if(+S.cfg.protein===130)S.cfg.protein=160;if(+S.cfg.steps===8000)S.cfg.steps=10000}S.mig2=1}
 function phaseOf(k){const d=parseKey(k),s=gymStart(),g=parseKey(CFG().goalDate||DEF.goalDate),left=Math.round((g-d)/864e5),m1=new Date(s);m1.setDate(m1.getDate()+((8-s.getDay())%7||7));
  const tot=Math.max(1,Math.ceil((g-m1)/(7*864e5))+1),wk=d<m1?1:2+Math.floor((d-m1)/(7*864e5));
@@ -525,7 +526,7 @@ function renderToday(){
  let wk;
  if(S.live)wk=`<div class="wk"><div><small>In progress</small><h3>${W[S.live.w].day}: ${W[S.live.w].name}</h3><p>Pick up where you left off</p></div><button class="btn" data-act="go-train">Resume</button></div>`;
  else if(done)wk=`<div class="wk"><div><small>Trained today</small><h3>${wName(done.w)} done</h3><p>Protein shake, then walk tonight</p></div><span class="tick" style="background:var(--or);border-color:var(--or);color:#16171a">${CHECK}</span></div>`;
- else wk=`<div class="wk"><div><small>${(p=>p.wk?'Week '+p.wk+' · '+p.name+' · ':'')(phaseOf(k))}${gym?'Gym today':up?'Next gym: '+(up.k===key(new Date(mid.getTime()+864e5))?'tomorrow':WD(up.d)):'Rest day'}</small><h3>${up?WDs(up.d)+': ':''}${W[nw].name}</h3><p>${gym||pre?W[nw].sub+' · 35 min + 15 min cardio':'Weekend cardio: a 40-minute brisk walk. Back in the gym Monday.'}</p></div><button class="btn" data-act="start" data-w="${nw}">Start</button></div>`;
+ else wk=`<div class="wk"><div><small>${(p=>p.wk?'Week '+p.wk+' · '+p.name+' · ':'')(phaseOf(k))}${gym?'Gym today':up?'Next gym: '+(up.k===key(new Date(mid.getTime()+864e5))?'tomorrow':WD(up.d)):'Rest day'}</small><h3>${up?WDs(up.d)+': ':''}${W[nw].name}</h3><p>${gym||pre?W[nw].sub+' · about '+(10+SETS*10)+' min with cardio':'Day off: recover. Get your '+(+CFG().steps||10000).toLocaleString()+' steps with a 30–40 minute brisk walk. No lifting.'}</p></div><button class="btn" data-act="start" data-w="${nw}">Start</button></div>`;
  let streak=0;{const c=new Date(mid);if(ticks(k)<TOT-1)c.setDate(c.getDate()-1);while(ticks(key(c))>=TOT-1){streak++;c.setDate(c.getDate()-1)}}
  const gd=parseKey(CFG().goalDate||DEF.goalDate),dl=Math.round((gd-mid)/864e5),finCard=dl>=0&&dl<=3?`<div class="card fincard"><h3>Final days: look your best</h3><ul class="fin">${FINAL.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
  $('#v-today').innerHTML=`
@@ -610,7 +611,7 @@ function renderTrain(){
  let h=`<h2 class="sec">${L?'Gym · in progress':'Workout'}</h2>
  ${L?'':`<div class="card phcard"><small>${ph.wk?'Week '+ph.wk+' of '+ph.tot:'Before you start'}</small><h3>${esc(ph.name)}</h3><p>${esc(ph.cue)}</p><div class="phbar">${[...Array(ph.tot)].map((_,i)=>`<i class="${i<ph.wk?'on':''}"></i>`).join('')}</div>
   <details><summary>The plan to ${esc(CFG().goalLabel||'Goal')}</summary><div class="phl">${phasePlan().map(r=>`<div><small>${r[0]}</small><b>${r[1]}</b><p>${r[2]}</p></div>`).join('')}</div>
-  <p class="phw"><b>Why this split:</b> chest and back get two days and side shoulders get two, because they change how you look in a T-shirt the most and make your waist look narrower. Arms get their own day and work hard on the upper days too. Upper and leg days alternate, so a sore muscle is never trained the next day. Legs and glutes twice a week help blood flow, which helps erections too.</p>
+  <p class="phw"><b>Why this split:</b> gym every other day (Mon, Wed, Fri) so you always have a full day to recover. Chest, back and side shoulders, which change how you look in a T-shirt the most, get both upper days. Legs get their own day for strength and blood flow, which helps erections too. On days off, walk: your steps do the fat burning without adding soreness.</p>
   <h4>Final days</h4><ul class="fin">${FINAL.map(x=>`<li>${x}</li>`).join('')}</ul></details></div>
  <div class="card sorec"><h3>How sore are you today?</h3><div class="seg seg3">${['Not sore','A bit','Very sore'].map((t,v)=>`<button class="${soreToday()===v&&(S.days[today()]||{}).sore!=null?'on':''}" data-act="sore" data-v="${v}">${t}</button>`).join('')}</div>
   <p class="cue" style="font-size:14px;margin:8px 0 0">${(S.days[today()]||{}).sore==null?'Check in before you train. The workout adjusts if you’re very sore.':SORE_MSG[soreToday()]}</p>
