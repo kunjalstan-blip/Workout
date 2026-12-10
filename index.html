@@ -294,6 +294,7 @@ body.fzon .tabs{display:none}
 .phbar{display:flex;gap:4px;margin:10px 0 2px}.phbar i{flex:1;height:6px;border-radius:3px;background:var(--line)}.phbar i.on{background:var(--or)}
 .phcard summary{margin-top:10px;font-weight:700;font-size:14px;cursor:pointer}.phl{display:grid;gap:8px;margin-top:10px}.phl>div{background:var(--bg);border-radius:12px;padding:10px 12px}.phl small{color:var(--mute);text-transform:none;letter-spacing:0}.phl b{display:block}.phl p{margin:2px 0 0;font-size:13px;color:var(--mute)}
 .phl>div{padding:8px 12px!important}.phl b{font-size:15px!important;line-height:1.3;margin:0!important}.phl p{font-weight:400!important}.phl small{font-size:12px!important;font-weight:600}.phcard h3{font-size:22px}.phw{font-size:13px;margin:10px 0 0}.phcard h4{margin:12px 0 4px;font-size:15px}.fin{margin:4px 0 0;padding-left:18px;font-size:14px;display:grid;gap:4px}.fincard{border:2px solid var(--or)}
+.lunchseg{display:grid;grid-template-columns:1fr 1fr;margin:0 0 10px}
 .seg3{display:grid;grid-template-columns:repeat(3,1fr)}.sorec summary{margin-top:10px;font-weight:700;font-size:14px;cursor:pointer}
 .dateline{margin:10px 2px -4px;font-size:14px;font-weight:700;color:var(--mute)}
 .wkseg button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;min-height:48px}.wkseg small{font-size:11px;font-weight:600;opacity:.75}
@@ -349,8 +350,8 @@ const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parseKey=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
 const today=()=>key(new Date());
 const fmt=(d,o)=>d.toLocaleDateString('en-AU',o);
-let TRIP=new Date(2027,0,4),PROTEIN=160,TARGET=90;const START=new Date(2026,11,7),WEEK2=new Date(2026,11,14),LS='shred-jan4-v1';
-const DEF={gymStart:'2026-12-09',name:'Kunjal',goalDate:'2027-01-04',goalLabel:'Goal',kcal:1950,protein:160,carbs:180,fat:65,waistTarget:90,gymDays:[1,3,5],gymTime:'17:15',rest:75,cardio:15,pf1:'12:45',pf2:'21:00',eve:'21:00',steps:10000};
+let TRIP=new Date(2027,0,4),PROTEIN=140,TARGET=90;const START=new Date(2026,11,7),WEEK2=new Date(2026,11,14),LS='shred-jan4-v1';
+const DEF={gymStart:'2026-12-09',name:'Kunjal',goalDate:'2027-01-04',goalLabel:'Goal',kcal:1950,protein:140,carbs:190,fat:65,breakFrom:'',breakTo:'',waistTarget:90,gymDays:[1,3,5],gymTime:'17:15',rest:75,cardio:15,pf1:'12:45',pf2:'21:00',eve:'21:00',steps:10000};
 const CFG=()=>Object.assign({},DEF,S.cfg||{});
 const hm=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return(a||0)+(b||0)/60},fmtT=t=>{const[a,b]=String(t||'0:0').split(':').map(Number);return((a%12)||12)+':'+pad(b||0)+(a<12?' am':' pm')};
 const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
@@ -438,12 +439,12 @@ function plan(w,mode){const out=[];W[w].ss.forEach((pair,si)=>pair.forEach((k,j)
 function seqOf(pl){const out=[];[...new Set(pl.map(e=>e.ss))].forEach(g=>{const grp=pl.filter(e=>e.ss===g);for(let s=0;s<SETS;s++)grp.forEach(e=>out.push([e.k,s]))});return out}
 
 const MEALS=[
- {k:'am',t:'7:30',ap:'am',h:7.5,title:'Morning cappuccino',o:[{n:'Cappuccino, no sugar',g:8,k:120,c:10,f:6},{n:'Lactose-free cappuccino',g:8,k:120,c:10,f:6}],tip:'No biscuits on the side. If your belly swells by evening, try lactose-free milk for a week.'},
- {k:'s1',t:'10:30',ap:'am',h:10.5,title:'Mid-morning snack',o:[{n:'Greek yoghurt cup',g:20,k:150,c:8,f:4},{n:'2 boiled eggs',g:12,k:150,c:1,f:10},{n:'Nuts + 1 fruit',g:6,k:250,c:25,f:15}],tip:'Breaks the fast with protein so lunch doesn’t turn into a feast.'},
+ {k:'am',t:'7:30',ap:'am',h:7.5,title:'Morning cappuccino',o:[{n:'Cappuccino, no sugar',g:8,k:120,c:10,f:6},{n:'Lactose-free cappuccino',g:8,k:120,c:10,f:6},{n:'Protein coffee: whey in iced coffee with milk',g:30,k:180,c:9,f:3}],tip:'Protein coffee is the easiest 30 g of your day. No biscuits on the side. If your belly swells by evening, try lactose-free milk for a week.'},
+ {k:'s1',t:'10:30',ap:'am',h:10.5,title:'Mid-morning snack',o:[{n:'Greek yoghurt cup',g:20,k:150,c:8,f:4},{n:'YoPro or Chobani Fit pot',g:15,k:110,c:7,f:0},{n:'Roasted chana, 40 g',g:8,k:150,c:20,f:2}],tip:'Breaks the fast with protein so lunch doesn’t turn into a feast.'},
  {k:'lunch',t:'12:30',ap:'pm',h:12.5,title:'Lunch out',o:[{n:'Tandoori or tikka + salad',g:40,k:450,c:15,f:20},{n:'Poke bowl, half rice',g:35,k:550,c:55,f:15},{n:'Curry, half rice, no naan',g:30,k:650,c:60,f:30},{n:'Single burger, no fries',g:30,k:550,c:45,f:28}],tip:'Order the protein first. Eat slowly over 15–20 minutes, away from your desk. Still water.'},
- {k:'s2',t:'3:30',ap:'pm',h:15.5,title:'Afternoon snack',o:[{n:'Whey isolate shake',g:25,k:110,c:2,f:1},{n:'Whey shake + 2 boiled eggs',g:37,k:260,c:3,f:11},{n:'2 boiled eggs',g:12,k:150,c:1,f:10},{n:'Greek yoghurt cup',g:20,k:150,c:8,f:4}],tip:'Mix the shake with water. Isolate has far less lactose than regular whey.'},
+ {k:'s2',t:'3:30',ap:'pm',h:15.5,title:'Afternoon snack',o:[{n:'Whey isolate shake',g:25,k:110,c:2,f:1},{n:'Whey shake + YoPro pot',g:40,k:220,c:9,f:1},{n:'Whey shake + roasted chana',g:33,k:260,c:22,f:3},{n:'Greek yoghurt cup',g:20,k:150,c:8,f:4}],tip:'Mix the shake with water. Isolate has far less lactose than regular whey.'},
  {k:'gym',t:'5:30',ap:'pm',h:17.5,title:'Gym, then shake',gym:1,o:[{n:'Whey isolate shake after training',g:25,k:110,c:2,f:1}],tip:'About 50 minutes with the cardio finisher. Creatine fully dissolved in water.'},
- {k:'dinner',t:'7:30',ap:'pm',h:19.5,title:'Dinner',o:[{n:'2 roti, moong dal, chicken or paneer, sabzi',g:40,k:650,c:65,f:22},{n:'1 cup rice, moong dal, fish, salad',g:40,k:600,c:70,f:14},{n:'Egg bhurji, 2 roti, salad',g:30,k:550,c:50,f:28}],tip:'Roti or rice, never both. Cook dal with jeera, hing and ginger. Finish by 8.'},
+ {k:'dinner',t:'7:30',ap:'pm',h:19.5,title:'Dinner',o:[{n:'Soya chunk curry, 2 roti, Greek-yoghurt raita',g:40,k:600,c:60,f:15},{n:'Tofu bhurji or tikka, 1 roti, moong dal',g:38,k:550,c:45,f:20},{n:'Light paneer sabzi, moong dal, 1 cup rice',g:32,k:600,c:70,f:18},{n:'Rajma or chole, 1 cup rice, raita',g:24,k:600,c:85,f:12}],tip:'Roti or rice, never both. Soya chunks or tofu most nights. Paneer is nearly as much fat as protein, so use light paneer. Finish by 8.'},
  {k:'walk',t:'8:00',ap:'pm',h:20,title:'10-minute walk',o:[{n:'Easy walk after dinner',g:0,k:0,c:0,f:0}],tip:'Flattens the blood-sugar spike from dinner.'},
  {k:'close',t:'8:30',ap:'pm',h:20.5,title:'Kitchen closed',o:[{n:'Water or herbal tea only',g:0,k:0,c:0,f:0}],tip:'An empty stomach at bed means better sleep and less snoring.'}];
 const GP=['Book a GP appointment','Mention your belly swelling through the day. Ask about coeliac and lactose tests (keep eating wheat until tested)','Tell the GP you take creatine (it raises creatinine on blood tests)','Mention erections and snoring together','Ask for a sleep study referral','Morning testosterone test','HbA1c (blood sugar)','Liver function test','Review last year’s cholesterol and sugar'];
@@ -452,6 +453,7 @@ const blank=()=>({v:1,updated:0,days:{},sessions:[],body:[],gp:{},live:null,rest
 function load(){try{const r=JSON.parse(localStorage.getItem(LS));if(r&&r.v===1)return Object.assign(blank(),r)}catch(e){}return blank()}
 const WD=d=>d.toLocaleDateString('en-AU',{weekday:'long'}),WDs=d=>d.toLocaleDateString('en-AU',{weekday:'short'});
 let S=load();{const L=S.live;if(L&&!L.mode)L.mode='gym';if(L&&(!W[L.w]||!plan(L.w,L.mode).every(e=>L.sets&&L.sets[e.k]&&L.sets[e.k].length)))S.live=null}
+if(!S.mig4){if(S.cfg&&+S.cfg.protein===160)S.cfg.protein=140;S.mig4=1}
 if(!S.mig3){if(S.cfg&&Array.isArray(S.cfg.gymDays)&&S.cfg.gymDays.join()==='1,2,3,4,5')S.cfg.gymDays=[1,3,5];S.mig3=1}
 if(!S.mig2){if(S.cfg){if(+S.cfg.protein===130)S.cfg.protein=160;if(+S.cfg.steps===8000)S.cfg.steps=10000}S.mig2=1}
 function phaseOf(k){const d=parseKey(k),s=gymStart(),g=parseKey(CFG().goalDate||DEF.goalDate),left=Math.round((g-d)/864e5),m1=new Date(s);m1.setDate(m1.getDate()+((8-s.getDay())%7||7));
@@ -480,7 +482,10 @@ const isGymDay=k=>parseKey(k)>=gymStart()&&parseKey(k)<parseKey(CFG().goalDate||
 const isGym=k=>isGymDay(k)||S.sessions.some(s=>s.d===k)||(!!S.live&&k===today());
 function upcoming(n){const out=[],t=today();let d=parseKey(t),w=S.live?S.live.w:nextW();if(!S.live&&S.sessions.some(s=>s.d===t))d.setDate(d.getDate()+1);
  for(let i=0;i<28&&out.length<n;i++){const k=key(d);if(isGymDay(k)||(S.live&&k===t&&!out.length)){out.push({k,w,d:new Date(d)});w=ORDER[(ORDER.indexOf(w)+1)%ORDER.length]}d.setDate(d.getDate()+1)}return out}
-const mealsFor=k=>MEALS.filter(m=>!m.gym||isGym(k));
+const HOMELUNCH={title:'Lunch at home',o:[{n:'Soya chunk pulao + raita',g:35,k:550,c:65,f:12},{n:'Tofu bhurji wrap (2 roti) + salad',g:30,k:500,c:50,f:18},{n:'Chana or rajma salad + Greek yoghurt',g:28,k:450,c:45,f:10},{n:'Light paneer tikka, salad, 1 roti',g:30,k:480,c:30,f:22}],tip:'Make lunch your second protein meal: soya, tofu or light paneer, plus yoghurt. Leftover dinner counts.'};
+const inBreak=k=>{const c=CFG();return !!(c.breakFrom&&c.breakTo&&k>=c.breakFrom&&k<=c.breakTo)};
+const homeDay=k=>{const d=S.days[k];if(d&&d.home!=null)return !!d.home;const w=parseKey(k).getDay();return w===0||w===6||inBreak(k)};
+const mealsFor=k=>MEALS.filter(m=>!m.gym||isGym(k)).map(m=>m.k==='lunch'&&homeDay(k)?Object.assign({},m,HOMELUNCH):m);
 const mst=(k,mk)=>(S.days[k]&&S.days[k].m&&S.days[k].m[mk])||{o:0,done:false};
 const nowH=()=>{const n=new Date();return n.getHours()+n.getMinutes()/60};
 function nextMeal(){const k=today(),h=nowH(),open=mealsFor(k).filter(m=>!mst(k,m.k).done),due=open.filter(m=>m.h<=h);
@@ -584,7 +589,7 @@ function renderHabits(){
 /* ---------- Meals ---------- */
 function renderMeals(){
  const k=today(),list=mealsFor(k),h=nowH(),p=prot(k),done=list.filter(m=>mst(k,m.k).done).length,nx=list.find(m=>!mst(k,m.k).done&&m.h>h);
- $('#v-meals').innerHTML=`<h2 class="sec">${WD(parseKey(k))}’s meals <span class="cnt">${done}/${list.length}</span></h2>
+ $('#v-meals').innerHTML=`<h2 class="sec">${WD(parseKey(k))}’s meals <span class="cnt">${done}/${list.length}</span></h2><div class="seg sm lunchseg" role="group" aria-label="Lunch today"><button class="${homeDay(k)?'':'on'}" data-act="lunchat" data-v="0">Lunch out</button><button class="${homeDay(k)?'on':''}" data-act="lunchat" data-v="1">Lunch at home</button></div>
  <div class="card fuel">${ring('meals',done/list.length,96,10,'var(--or)',`<b style="font-size:22px">${done}/${list.length}</b>`)}
   <div><h3>${isGym(k)?'Gym day plan':'Rest day plan'}</h3><p class="cue">${p} g protein so far. Tap an option to swap it, tick it when you’ve eaten. Protein logs itself.</p></div></div>
  <div class="tl">${list.map(m=>{const st=mst(k,m.k),due=!st.done&&m.h<=h;
@@ -736,7 +741,7 @@ const WHOLE=/roti|chapati|paratha|naan|piece|slice|egg|idli|dosa|biscuit|bar|sco
 const normN=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 function myList(){return Object.values(S.my||{}).sort((a,b)=>(b.at||0)-(a.at||0))}
 function aiPrompt(txt,photo,prev){const my=myList().slice(0,60).map(x=>`- ${x.name}: 1 ${x.unit} = ${x.g} g, ${x.kcal} kcal, P ${x.protein} g, C ${x.carbs} g, F ${x.fat} g, fibre ${x.fibre} g`).join('\n');
-return `You are a precise nutrition analyst for a personal food log. The user is a 40-year-old Indian man in Brisbane, Australia (183 cm, 82 kg) cutting belly fat. Targets: about ${TG.k} kcal and ${PROTEIN} g protein a day.
+return `You are a precise nutrition analyst for a personal food log. The user is a 40-year-old Indian man in Brisbane, Australia (183 cm, 82 kg) cutting belly fat. He is vegetarian at home with no eggs, and eats meat when he eats out. Targets: about ${TG.k} kcal and ${PROTEIN} g protein a day.
 Work out the nutrition of ${photo?'the meal in the attached photo'+(txt?' together with his description':''):'the food he describes'} as accurately as possible.
 Method:
 1. Break it into separate components (for example roti, rice, dal, curry, cooking oil or ghee, raita, drink). Count units you can see in a photo, and judge size against the plate (about 26 cm), bowl and cutlery.
@@ -956,7 +961,7 @@ function renderSettings(){setTimeout(()=>{if(LINKSHOW&&$('#qrbox')&&!$('#qrbox i
  <div class="card sg"><h3>Daily targets</h3>${fld('kcal','Calories (kcal)','number','inputmode="numeric"')}${fld('protein','Protein (g)','number','inputmode="numeric"')}${fld('carbs','Carbs (g)','number','inputmode="numeric"')}${fld('fat','Fat (g)','number','inputmode="numeric"')}${fld('steps','Steps','number','inputmode="numeric"')}</div>
  <div class="card sg"><h3>Training</h3><div class="sf"><span>Gym days</span><div class="days">${['S','M','T','W','T','F','S'].map((d,i)=>`<button class="dayb ${c.gymDays.includes(i)?'on':''}" data-act="cfg-day" data-d="${i}" aria-pressed="${c.gymDays.includes(i)}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]}">${d}</button>`).join('')}</div></div>
   <div class="sf"><span>Default place</span><div class="seg sm"><button class="${(S.mode||'gym')==='gym'?'on':''}" data-act="mode" data-m="gym">Gym</button><button class="${S.mode==='home'?'on':''}" data-act="mode" data-m="home">Home</button></div></div>
-  ${fld('gymStart','Plan starts','date')}${fld('gymTime','Gym reminder','time')}${fld('rest','Rest between sets (s)','number','inputmode="numeric" step="15"')}${fld('cardio','Cardio finisher (min)','number','inputmode="numeric"')}</div>
+  ${fld('gymStart','Plan starts','date')}${fld('breakFrom','Holiday break from','date')}${fld('breakTo','Holiday break to','date')}${fld('gymTime','Gym reminder','time')}${fld('rest','Rest between sets (s)','number','inputmode="numeric" step="15"')}${fld('cardio','Cardio finisher (min)','number','inputmode="numeric"')}</div>
  <div class="card sg"><h3>Reminders</h3><p class="cue" style="margin:0 0 6px">Shown inside the app with a sound while it’s open. A web app can’t alert you when it’s closed.</p>
   <div class="remt">${REMT.map(([t,l])=>`<button class="slot ${off[t]?'':'on'}" data-act="rem-type" data-t="${t}" aria-pressed="${!off[t]}">${l}</button>`).join('')}<button class="slot ${S.remMute?'':'on'}" data-act="rem-sound" aria-pressed="${!S.remMute}">Sound</button></div>
   ${fld('pf1','Pelvic floor 1','time')}${fld('pf2','Pelvic floor 2','time')}${fld('eve','Evening belly check','time')}</div>
@@ -1006,7 +1011,7 @@ function renderSettings(){setTimeout(()=>{if(LINKSHOW&&$('#qrbox')&&!$('#qrbox i
  <p class="credit">Shred · ${IS_APP?'iPhone app':'Claude version'} · Exercise photos: free-exercise-db (public domain)</p>`}
 function mergeState(a,b){const out=JSON.parse(JSON.stringify(a));for(const k in (b.days||{})){const x=out.days[k],y=b.days[k];if(!x){out.days[k]=y;continue}
   x.h=Object.assign({},y.h||{},x.h||{});for(const hk in (y.h||{}))if(y.h[hk])x.h[hk]=true;const ts=new Set((x.p||[]).map(e=>e.t));x.p=(x.p||[]).concat((y.p||[]).filter(e=>!ts.has(e.t)));
-  x.m=Object.assign({},y.m||{},x.m||{});x.pf=Math.max(x.pf||0,y.pf||0);x.bl=x.bl||y.bl;if(y.sore!=null&&x.sore==null)x.sore=y.sore;if(y.hl&&(!x.hl||(y.hl.at||0)>(x.hl.at||0)))x.hl=y.hl}
+  x.m=Object.assign({},y.m||{},x.m||{});x.pf=Math.max(x.pf||0,y.pf||0);x.bl=x.bl||y.bl;if(y.sore!=null&&x.sore==null)x.sore=y.sore;if(y.home!=null&&x.home==null)x.home=y.home;if(y.hl&&(!x.hl||(y.hl.at||0)>(x.hl.at||0)))x.hl=y.hl}
  const st=new Set(out.sessions.map(s=>s.t));out.sessions=out.sessions.concat((b.sessions||[]).filter(s=>!st.has(s.t))).sort((p,q)=>p.t-q.t);
  const bd={};(out.body||[]).concat(b.body||[]).forEach(r=>{const o=bd[r.d]||{d:r.d};['waist','ev','weight'].forEach(f=>{if(r[f]!==''&&r[f]!=null&&r[f]!==0)o[f]=r[f]});bd[r.d]=o});out.body=Object.values(bd).sort((p,q)=>p.d<q.d?-1:1);
  out.my=Object.assign({},out.my||{});for(const m in (b.my||{}))if(!out.my[m]||(b.my[m].at||0)>(out.my[m].at||0))out.my[m]=b.my[m];for(const g in (b.gp||{}))if(b.gp[g])out.gp[g]=true;if(!out.cfg&&b.cfg)out.cfg=b.cfg;if(!out.live&&b.live)out.live=b.live;return out}
@@ -1018,7 +1023,7 @@ function parseHealth(txt){const o={};String(txt).replace(/(steps|active|weight)\
  if(d.hl.steps>=(+CFG().steps||10000))d.h.steps=true;
  if(d.hl.weight>30&&d.hl.weight<250){const ex=S.body.find(x=>x.d===k)||{d:k,waist:'',ev:''};ex.weight=d.hl.weight;S.body=S.body.filter(x=>x.d!==k).concat(ex).sort((p,q)=>p.d<q.d?-1:1)}
  HP=false;PASTE=null;save();renderAll();toast('Health: '+d.hl.steps.toLocaleString()+' steps'+(d.hl.weight?' · '+d.hl.weight+' kg':''));return true}
-function applyCfg(){syncSets();const c=CFG();TRIP=parseKey(c.goalDate||DEF.goalDate);PROTEIN=+c.protein||160;TARGET=+c.waistTarget||90;TG.k=+c.kcal||1950;TG.c=+c.carbs||180;TG.f=+c.fat||65;CARDIO_MIN=+c.cardio||15;if(c.rest)S.rest=+c.rest}
+function applyCfg(){syncSets();const c=CFG();TRIP=parseKey(c.goalDate||DEF.goalDate);PROTEIN=+c.protein||140;TARGET=+c.waistTarget||90;TG.k=+c.kcal||1950;TG.c=+c.carbs||180;TG.f=+c.fat||65;CARDIO_MIN=+c.cardio||15;if(c.rest)S.rest=+c.rest}
 function renderAll(){applyCfg();const keep=['bw','bev','bkg','cg','aitxt'].map(i=>{const e=document.getElementById(i);return e?e.value:''});R.forEach(f=>f());{const bd=$('#badge'),n=dueRems().length;if(bd){bd.hidden=!n;bd.textContent=n}}if(F.open&&document.activeElement?.id!=='fzkg')renderFocus();['bw','bev','bkg','cg','aitxt'].forEach((i,j)=>{const e=document.getElementById(i);if(e&&keep[j])e.value=keep[j]});popId=null}
 
 document.addEventListener('click',e=>{
@@ -1068,6 +1073,7 @@ document.addEventListener('click',e=>{
   case 'ai-refine':aiRun(true);break;
   case 'ai-q':{const x=AI.res&&AI.res.items[i];if(!x)break;const whole=WHOLE.test(x.unit),st=x.qty<1||(x.qty<=1&&+el.dataset.d<0)?(whole?.5:.25):whole?1:.5;x.qty=Math.max(.25,Math.round((x.qty+st*(+el.dataset.d))*4)/4);renderAll();break}
   case 'sore':{const d=day(today()),v=+el.dataset.v;d.sore=d.sore===v?null:v;if(d.sore==null)delete d.sore;save();renderAll();if(v===2&&d.sore===2)toast('Lighter day: one set fewer');break}
+  case 'lunchat':{const d=day(today());d.home=el.dataset.v==='1';const m=d.m&&d.m.lunch;if(m&&!m.done)delete d.m.lunch;save();renderAll();break}
   case 'my-del':{const k=el.dataset.k;if(S.my&&S.my[k]){delete S.my[k];save();renderAll()}break}
   case 'ai-slot':AI.slot=el.dataset.s;renderAll();break;
   case 'ai-add':{if(!AI.res)break;const k=today(),before=prot(k),d=day(k),t0=Date.now(),sl=AI.slot&&AI.slot!=='other'?AI.slot:'';
